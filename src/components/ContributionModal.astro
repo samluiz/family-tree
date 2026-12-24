@@ -244,6 +244,7 @@ const endpoint = (import.meta.env.PUBLIC_CLUE_ENDPOINT ?? '').trim();
   let lastFocused: HTMLElement | null = null;
   let lastFormattedText = '';
   let isSubmitting = false;
+  let closeTimer: number | null = null;
 
   function formatClueForCopy(payload: CluePayload): string {
     const lines = [
@@ -331,8 +332,17 @@ const endpoint = (import.meta.env.PUBLIC_CLUE_ENDPOINT ?? '').trim();
   function openModal(opts: ClueModalOptions = {}) {
     if (!backdrop || !dialog) return;
 
+    if (closeTimer !== null) {
+      window.clearTimeout(closeTimer);
+      closeTimer = null;
+    }
+
     lastFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     clearError();
+    if (successRef) {
+      successRef.hidden = true;
+      successRef.textContent = '';
+    }
     showView('form');
 
     if (subjectInput && typeof opts.subject === 'string') {
@@ -369,11 +379,15 @@ const endpoint = (import.meta.env.PUBLIC_CLUE_ENDPOINT ?? '').trim();
 
   function closeModal() {
     if (!backdrop || !dialog || backdrop.hidden) return;
+    if (closeTimer !== null) {
+      window.clearTimeout(closeTimer);
+    }
     backdrop.classList.remove('open');
     dialog.classList.remove('open');
     document.body.style.overflow = '';
 
-    window.setTimeout(() => {
+    closeTimer = window.setTimeout(() => {
+      closeTimer = null;
       backdrop.hidden = true;
       lastFocused?.focus();
       lastFocused = null;
@@ -534,8 +548,9 @@ const endpoint = (import.meta.env.PUBLIC_CLUE_ENDPOINT ?? '').trim();
     opacity: 1;
   }
 
-  .clue-backdrop[hidden] {
-    display: none;
+  .clue-backdrop[hidden],
+  .clue-backdrop [hidden] {
+    display: none !important;
   }
 
   .clue-dialog {

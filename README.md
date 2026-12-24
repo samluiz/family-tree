@@ -75,6 +75,13 @@ Build de produção + auditoria de privacidade:
 npm run build && npm run privacy-check
 ```
 
+## Envio nativo de pistas (`worker/`)
+
+O site inclui um modal/bottom-sheet nativo (**Enviar pista**) integrado ao painel lateral de cada pessoa, à busca rápida (`Ctrl+K`) e à seção **“Você conhece essa história?”** em `/resumo`.
+
+- Enquanto a variável de repositório `PUBLIC_CLUE_ENDPOINT` não está configurada, o formulário valida normalmente e oferece o botão **“Copiar texto da pista”** para envio manual.
+- Quando `PUBLIC_CLUE_ENDPOINT` aponta para o Cloudflare Worker em [`worker/`](./worker/README.md), cada envio cria automaticamente uma GitHub Issue com a label `pista-familia` em `samluiz/family-tree`.
+
 ## Deploy
 
 O workflow `.github/workflows/deploy.yml` faz build, executa a auditoria de privacidade e publica automaticamente no GitHub Pages a cada push em `main`.

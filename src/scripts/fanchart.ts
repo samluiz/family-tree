@@ -618,6 +618,10 @@ export function initFanChart(): void {
     const spouses = (person.spouses ?? []).map((id) => peopleById[id]).filter(Boolean);
     const sources = person.sources.map((id) => data.sourcesById[id]).filter(Boolean);
     const questions = person.openQuestions.map((id) => data.questionsById[id]).filter(Boolean);
+    const clueSubject = `${person.name} (G${person.generation}${person.branch !== 'root' ? ` · ${person.branchLabel}` : ''})`;
+    const clueContext = questions.length
+      ? `${questions[0].title}: ${questions[0].prompt}`
+      : '';
 
     drawerContent.innerHTML = `
       <div>
@@ -751,6 +755,19 @@ export function initFanChart(): void {
             </div>`
           : ''
       }
+
+      <div style="padding-top:4px;border-top:1px solid var(--hairline);">
+        <button
+          type="button"
+          class="pill pill-dark"
+          style="width:100%;justify-content:center;padding:11px 18px;"
+          data-open-clue
+          data-clue-subject="${escapeHtml(clueSubject)}"
+          data-clue-context="${escapeHtml(clueContext)}"
+        >
+          Enviar pista sobre esta pessoa
+        </button>
+      </div>
     `;
 
     drawerContent.querySelectorAll<HTMLButtonElement>('[data-jump-person]').forEach((btn) => {
@@ -815,9 +832,21 @@ export function initFanChart(): void {
           : ''
       }
 
-      <a class="pill pill-dark" style="align-self:flex-start;padding:10px 18px;" href="${data.base}/resumo">
-        Ver “Você conhece essa história?” →
-      </a>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        <button
+          type="button"
+          class="pill pill-dark"
+          style="padding:10px 18px;"
+          data-open-clue
+          data-clue-subject="${escapeHtml(`${relation} (#${ahn}${branchInfo ? ` · ${branchInfo.label}` : ''})`)}"
+          data-clue-context="${escapeHtml(child ? `Posição de ${ahn % 2 === 0 ? 'pai' : 'mãe'} de ${child.name}.` : 'Ancestral ainda sem documentação confirmada.')}"
+        >
+          Enviar pista sobre esta posição
+        </button>
+        <a class="pill pill-subtle" style="padding:10px 16px;" href="${data.base}/resumo">
+          Ver perguntas em aberto →
+        </a>
+      </div>
     `;
     showDrawer();
   }

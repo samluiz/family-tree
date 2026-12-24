@@ -44,7 +44,9 @@ const { items } = Astro.props;
     </div>
     <div id="search-results" class="search-results" role="listbox"></div>
     <div class="search-footer">
-      <span>Dica: experimente <em>Carminha</em>, <em>União</em>, <em>GRQV-7WP</em> ou <em>Dieta</em></span>
+      <button type="button" id="search-send-clue" class="search-clue-link">
+        Não achou? Enviar pista →
+      </button>
       <span class="search-count" id="search-count"></span>
     </div>
   </div>
@@ -206,6 +208,14 @@ const { items } = Astro.props;
   backdrop?.addEventListener('click', (e) => {
     if (e.target === backdrop) closePalette();
   });
+
+  document.getElementById('search-send-clue')?.addEventListener('click', () => {
+    const query = (input?.value || '').trim();
+    closePalette();
+    if (typeof (window as any).__openContributionModal === 'function') {
+      (window as any).__openContributionModal({ subject: query });
+    }
+  });
 </script>
 
 <style>
@@ -353,13 +363,23 @@ const { items } = Astro.props;
     flex-shrink: 0;
   }
 
+  .search-clue-link {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-secondary);
+    padding: 2px 0;
+  }
+
+  .search-clue-link:hover {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
   @media (max-width: 640px) {
     .search-backdrop {
       padding: 12px;
       align-items: flex-start;
-    }
-    .search-footer span:first-child {
-      display: none;
     }
   }
 </style>

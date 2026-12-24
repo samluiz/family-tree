@@ -137,9 +137,20 @@ const shareText = [
             Envie esta lista para o grupo da família — uma lembrança, apelido ou foto antiga pode destravar uma geração inteira.
           </p>
         </div>
-        <button type="button" id="copy-share-btn" class="pill pill-dark share-btn" data-share-text={shareText}>
-          Copiar para WhatsApp
-        </button>
+        <div class="share-actions">
+          <button
+            type="button"
+            class="pill pill-dark share-btn"
+            data-open-clue
+            data-clue-subject=""
+            data-clue-context=""
+          >
+            Contribuir com uma pista
+          </button>
+          <button type="button" id="copy-share-btn" class="pill pill-subtle share-btn" data-share-text={shareText}>
+            Copiar para WhatsApp
+          </button>
+        </div>
       </div>
 
       <div class="questions-list">
@@ -156,9 +167,22 @@ const shareText = [
             </div>
             <h3 class="question-title">{q.title}</h3>
             <p class="question-prompt">{q.prompt}</p>
-            {q.places.length > 0 && (
-              <div class="question-places">Cidades: {q.places.join(' · ')}</div>
-            )}
+            <div class="question-foot">
+              {q.places.length > 0 ? (
+                <div class="question-places">Cidades: {q.places.join(' · ')}</div>
+              ) : (
+                <span />
+              )}
+              <button
+                type="button"
+                class="pill pill-subtle inline-clue-btn"
+                data-open-clue
+                data-clue-subject={q.title}
+                data-clue-context={q.prompt}
+              >
+                Enviar pista
+              </button>
+            </div>
           </article>
         ))}
       </div>
@@ -183,6 +207,17 @@ const shareText = [
               <span>· {u.place}</span>
             </div>
             <p class="lead-summary">{u.summary}</p>
+            <div class="lead-actions">
+              <button
+                type="button"
+                class="pill pill-subtle inline-clue-btn"
+                data-open-clue
+                data-clue-subject={u.name}
+                data-clue-context={u.summary}
+              >
+                Enviar pista
+              </button>
+            </div>
           </article>
         ))}
       </div>
@@ -322,6 +357,28 @@ const shareText = [
   .share-btn {
     padding: 10px 18px;
     flex-shrink: 0;
+  }
+  .share-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .question-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+  }
+  .inline-clue-btn {
+    padding: 6px 13px;
+    font-size: 12.5px;
+    flex-shrink: 0;
+  }
+  .lead-actions {
+    margin-top: 12px;
   }
   .questions-list {
     display: flex;

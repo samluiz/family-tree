@@ -1,0 +1,920 @@
+---
+const endpoint = (import.meta.env.PUBLIC_CLUE_ENDPOINT ?? '').trim();
+---
+
+<div
+  id="clue-modal-backdrop"
+  class="clue-backdrop"
+  hidden
+  data-endpoint={endpoint}
+>
+  <div
+    id="clue-modal"
+    class="clue-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="clue-modal-title"
+    aria-describedby="clue-modal-subtitle"
+  >
+    <div class="clue-handle" aria-hidden="true"></div>
+
+    <div class="clue-header">
+      <div>
+        <span class="clue-kicker">Contribuição da família</span>
+        <h2 id="clue-modal-title" class="clue-title">Enviar uma pista</h2>
+        <p id="clue-modal-subtitle" class="clue-subtitle">
+          Lembranças, nomes completos, apelidos ou fotos antigas ajudam a destravar gerações inteiras.
+        </p>
+      </div>
+      <button type="button" id="clue-close" class="clue-close" aria-label="Fechar formulário">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="clue-body">
+      <!-- Context card shown when opened from a person or open question -->
+      <div id="clue-context-box" class="clue-context" hidden>
+        <span class="clue-context-label">Contexto da árvore</span>
+        <p id="clue-context-text" class="clue-context-text"></p>
+      </div>
+
+      <!-- Form view -->
+      <form id="clue-form" class="clue-form" novalidate>
+        <!-- Honeypot anti-spam (hidden off-screen) -->
+        <div class="clue-honeypot" aria-hidden="true">
+          <label for="clue-website">Site</label>
+          <input
+            type="text"
+            id="clue-website"
+            name="website"
+            tabindex="-1"
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="clue-row-2">
+          <div class="clue-field">
+            <label for="clue-name">
+              Seu nome <span class="clue-req" aria-hidden="true">*</span>
+            </label>
+            <input
+              type="text"
+              id="clue-name"
+              name="name"
+              required
+              maxlength="100"
+              placeholder="Como podemos te chamar"
+              autocomplete="name"
+            />
+          </div>
+
+          <div class="clue-field">
+            <label for="clue-relationship">Parentesco / relação</label>
+            <input
+              type="text"
+              id="clue-relationship"
+              name="relationship"
+              maxlength="120"
+              placeholder="Ex.: Primo, Tia, Pesquisador"
+            />
+          </div>
+        </div>
+
+        <div class="clue-field">
+          <label for="clue-subject">
+            Sobre quem ou qual ramo é a pista <span class="clue-req" aria-hidden="true">*</span>
+          </label>
+          <input
+            type="text"
+            id="clue-subject"
+            name="subject"
+            required
+            maxlength="160"
+            placeholder="Ex.: Pais de Luiz Borges Leal, Dieta (Diêta)…"
+          />
+        </div>
+
+        <div class="clue-field">
+          <div class="clue-label-row">
+            <label for="clue-text">
+              O que você sabe / pista <span class="clue-req" aria-hidden="true">*</span>
+            </label>
+            <span id="clue-char-count" class="clue-char-count mono">0 / 2500</span>
+          </div>
+          <textarea
+            id="clue-text"
+            name="clue"
+            required
+            minlength="10"
+            maxlength="2500"
+            rows="4"
+            placeholder="Conte o que você lembra: apelidos, cidades, parentes próximos, histórias ou onde procurar um documento."
+          ></textarea>
+        </div>
+
+        <div class="clue-field">
+          <label for="clue-source">Fonte ou referência</label>
+          <input
+            type="text"
+            id="clue-source"
+            name="source"
+            maxlength="300"
+            placeholder="Ex.: Relato oral da tia, Link FamilySearch, Certidão"
+          />
+        </div>
+
+        <div class="clue-privacy-note" role="note">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <rect x="4" y="11" width="16" height="10" rx="2" />
+            <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+          </svg>
+          <span>
+            As pistas enviadas passam por revisão antes de entrar na árvore. Por segurança, não inclua CPF, endereço, telefone ou datas exatas de pessoas vivas.
+          </span>
+        </div>
+
+        <div id="clue-error" class="clue-alert clue-alert-error" role="alert" hidden></div>
+
+        <div id="clue-error-fallback" class="clue-fallback-box" hidden>
+          <button type="button" id="clue-copy-fallback-btn" class="pill pill-subtle clue-copy-btn">
+            Copiar texto da pista
+          </button>
+        </div>
+
+        <div class="clue-actions">
+          <button type="button" id="clue-cancel-btn" class="pill pill-subtle clue-cancel-btn">
+            Cancelar
+          </button>
+          <button type="submit" id="clue-submit-btn" class="pill pill-dark clue-submit-btn">
+            Enviar pista
+          </button>
+        </div>
+      </form>
+
+      <!-- Success view (when endpoint succeeds) -->
+      <div id="clue-success" class="clue-state" hidden>
+        <div class="clue-state-icon clue-state-ok" aria-hidden="true">✓</div>
+        <h3 class="clue-state-title">Pista recebida, muito obrigado!</h3>
+        <p id="clue-success-message" class="clue-state-text">
+          Sua contribuição foi registrada e passará por revisão antes de entrar na árvore.
+        </p>
+        <p id="clue-success-ref" class="clue-ref mono" hidden></p>
+        <div class="clue-state-actions">
+          <button type="button" id="clue-another-btn" class="pill pill-subtle clue-cancel-btn">
+            Enviar outra pista
+          </button>
+          <button type="button" id="clue-done-btn" class="pill pill-dark clue-submit-btn">
+            Voltar ao arquivo
+          </button>
+        </div>
+      </div>
+
+      <!-- Graceful offline/not-configured view (before Worker endpoint is live) -->
+      <div id="clue-manual" class="clue-state" hidden>
+        <div class="clue-state-icon clue-state-info" aria-hidden="true">✎</div>
+        <h3 class="clue-state-title">Envio automático em ativação</h3>
+        <p class="clue-state-text">
+          O canal automático de pistas ainda está sendo ativado neste site. Nada do que você escreveu foi perdido — copie o texto abaixo e envie para Samuel no grupo da família.
+        </p>
+        <pre id="clue-manual-preview" class="clue-preview"></pre>
+        <div class="clue-state-actions">
+          <button type="button" id="clue-edit-btn" class="pill pill-subtle clue-cancel-btn">
+            Editar pista
+          </button>
+          <button type="button" id="clue-copy-btn" class="pill pill-dark clue-submit-btn">
+            Copiar texto da pista
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  interface ClueModalOptions {
+    subject?: string;
+    context?: string;
+  }
+
+  interface CluePayload {
+    name: string;
+    relationship: string;
+    subject: string;
+    clue: string;
+    source: string;
+    pagePath: string;
+    website: string;
+  }
+
+  const backdrop = document.getElementById('clue-modal-backdrop') as HTMLDivElement | null;
+  const dialog = document.getElementById('clue-modal') as HTMLDivElement | null;
+  const closeBtn = document.getElementById('clue-close') as HTMLButtonElement | null;
+  const cancelBtn = document.getElementById('clue-cancel-btn') as HTMLButtonElement | null;
+  const form = document.getElementById('clue-form') as HTMLFormElement | null;
+  const submitBtn = document.getElementById('clue-submit-btn') as HTMLButtonElement | null;
+
+  const contextBox = document.getElementById('clue-context-box') as HTMLDivElement | null;
+  const contextText = document.getElementById('clue-context-text') as HTMLParagraphElement | null;
+
+  const nameInput = document.getElementById('clue-name') as HTMLInputElement | null;
+  const relInput = document.getElementById('clue-relationship') as HTMLInputElement | null;
+  const subjectInput = document.getElementById('clue-subject') as HTMLInputElement | null;
+  const clueInput = document.getElementById('clue-text') as HTMLTextAreaElement | null;
+  const sourceInput = document.getElementById('clue-source') as HTMLInputElement | null;
+  const websiteInput = document.getElementById('clue-website') as HTMLInputElement | null;
+  const charCount = document.getElementById('clue-char-count') as HTMLSpanElement | null;
+
+  const errorBox = document.getElementById('clue-error') as HTMLDivElement | null;
+  const errorFallback = document.getElementById('clue-error-fallback') as HTMLDivElement | null;
+  const copyFallbackBtn = document.getElementById('clue-copy-fallback-btn') as HTMLButtonElement | null;
+
+  const successBox = document.getElementById('clue-success') as HTMLDivElement | null;
+  const successRef = document.getElementById('clue-success-ref') as HTMLParagraphElement | null;
+  const anotherBtn = document.getElementById('clue-another-btn') as HTMLButtonElement | null;
+  const doneBtn = document.getElementById('clue-done-btn') as HTMLButtonElement | null;
+
+  const manualBox = document.getElementById('clue-manual') as HTMLDivElement | null;
+  const manualPreview = document.getElementById('clue-manual-preview') as HTMLPreElement | null;
+  const editBtn = document.getElementById('clue-edit-btn') as HTMLButtonElement | null;
+  const copyBtn = document.getElementById('clue-copy-btn') as HTMLButtonElement | null;
+
+  const endpoint = (backdrop?.dataset.endpoint || '').trim();
+  let lastFocused: HTMLElement | null = null;
+  let lastFormattedText = '';
+  let isSubmitting = false;
+
+  function formatClueForCopy(payload: CluePayload): string {
+    const lines = [
+      'Pista — Arquivo da Família',
+      `Sobre: ${payload.subject}`,
+      `Enviado por: ${payload.name}`,
+    ];
+    if (payload.relationship) lines.push(`Parentesco / relação: ${payload.relationship}`);
+    if (payload.source) lines.push(`Fonte / referência: ${payload.source}`);
+    lines.push(`Página: ${payload.pagePath}`);
+    lines.push('', payload.clue);
+    return lines.join('\n');
+  }
+
+  function updateCharCount() {
+    if (!clueInput || !charCount) return;
+    const len = clueInput.value.length;
+    charCount.textContent = `${len} / 2500`;
+  }
+
+  function clearError() {
+    if (errorBox) {
+      errorBox.hidden = true;
+      errorBox.textContent = '';
+    }
+    if (errorFallback) {
+      errorFallback.hidden = true;
+    }
+  }
+
+  function showError(msg: string, showCopyFallback = false) {
+    if (errorBox) {
+      errorBox.textContent = msg;
+      errorBox.hidden = false;
+    }
+    if (errorFallback) {
+      errorFallback.hidden = !showCopyFallback;
+    }
+  }
+
+  function showView(view: 'form' | 'success' | 'manual') {
+    if (form) form.hidden = view !== 'form';
+    if (successBox) successBox.hidden = view !== 'success';
+    if (manualBox) manualBox.hidden = view !== 'manual';
+  }
+
+  function getPayload(): CluePayload {
+    return {
+      name: (nameInput?.value || '').trim(),
+      relationship: (relInput?.value || '').trim(),
+      subject: (subjectInput?.value || '').trim(),
+      clue: (clueInput?.value || '').trim(),
+      source: (sourceInput?.value || '').trim(),
+      pagePath: window.location.pathname,
+      website: (websiteInput?.value || '').trim(),
+    };
+  }
+
+  function validate(p: CluePayload): string | null {
+    if (!p.name) return 'Por favor, informe o seu nome.';
+    if (p.name.length > 100) return 'O nome deve ter no máximo 100 caracteres.';
+    if (p.relationship.length > 120) return 'O campo de parentesco deve ter no máximo 120 caracteres.';
+    if (!p.subject) return 'Informe sobre quem ou qual ramo é esta pista.';
+    if (p.subject.length > 160) return 'O assunto deve ter no máximo 160 caracteres.';
+    if (p.clue.length < 10) return 'Conte um pouco mais na pista (mínimo de 10 caracteres).';
+    if (p.clue.length > 2500) return 'A pista deve ter no máximo 2.500 caracteres.';
+    if (p.source.length > 300) return 'O campo de fonte deve ter no máximo 300 caracteres.';
+    return null;
+  }
+
+  async function copyText(text: string, button: HTMLButtonElement | null, originalLabel: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      if (button) {
+        button.textContent = 'Texto copiado ✓';
+        window.setTimeout(() => {
+          button.textContent = originalLabel;
+        }, 2400);
+      }
+    } catch {
+      window.prompt('Copie o texto abaixo:', text);
+    }
+  }
+
+  function openModal(opts: ClueModalOptions = {}) {
+    if (!backdrop || !dialog) return;
+
+    lastFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    clearError();
+    showView('form');
+
+    if (subjectInput && typeof opts.subject === 'string') {
+      subjectInput.value = opts.subject.slice(0, 160);
+    }
+
+    if (contextBox && contextText) {
+      const ctx = (opts.context || '').trim();
+      if (ctx) {
+        contextText.textContent = ctx;
+        contextBox.hidden = false;
+      } else {
+        contextText.textContent = '';
+        contextBox.hidden = true;
+      }
+    }
+
+    updateCharCount();
+
+    backdrop.hidden = false;
+    document.body.style.overflow = 'hidden';
+
+    requestAnimationFrame(() => {
+      backdrop.classList.add('open');
+      dialog.classList.add('open');
+      // Focus name if subject is already pre-filled, otherwise subject
+      if (subjectInput?.value.trim()) {
+        nameInput?.focus();
+      } else {
+        subjectInput?.focus();
+      }
+    });
+  }
+
+  function closeModal() {
+    if (!backdrop || !dialog || backdrop.hidden) return;
+    backdrop.classList.remove('open');
+    dialog.classList.remove('open');
+    document.body.style.overflow = '';
+
+    window.setTimeout(() => {
+      backdrop.hidden = true;
+      lastFocused?.focus();
+      lastFocused = null;
+    }, 220);
+  }
+
+  // Global helper & declarative triggers
+  (window as any).__openContributionModal = openModal;
+
+  document.addEventListener('click', (e) => {
+    const trigger = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-open-clue]');
+    if (!trigger) return;
+    e.preventDefault();
+    openModal({
+      subject: trigger.dataset.clueSubject || '',
+      context: trigger.dataset.clueContext || '',
+    });
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && backdrop && !backdrop.hidden) {
+      e.preventDefault();
+      e.stopPropagation();
+      closeModal();
+    }
+  }, true);
+
+  closeBtn?.addEventListener('click', closeModal);
+  cancelBtn?.addEventListener('click', closeModal);
+  doneBtn?.addEventListener('click', closeModal);
+  backdrop?.addEventListener('click', (e) => {
+    if (e.target === backdrop) closeModal();
+  });
+
+  clueInput?.addEventListener('input', updateCharCount);
+
+  editBtn?.addEventListener('click', () => {
+    showView('form');
+    clueInput?.focus();
+  });
+
+  anotherBtn?.addEventListener('click', () => {
+    if (clueInput) clueInput.value = '';
+    if (sourceInput) sourceInput.value = '';
+    updateCharCount();
+    clearError();
+    showView('form');
+    clueInput?.focus();
+  });
+
+  copyBtn?.addEventListener('click', () => {
+    copyText(lastFormattedText, copyBtn, 'Copiar texto da pista');
+  });
+
+  copyFallbackBtn?.addEventListener('click', () => {
+    copyText(lastFormattedText, copyFallbackBtn, 'Copiar texto da pista');
+  });
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (isSubmitting) return;
+
+    clearError();
+    const payload = getPayload();
+    const validationError = validate(payload);
+    if (validationError) {
+      showError(validationError, false);
+      return;
+    }
+
+    lastFormattedText = formatClueForCopy(payload);
+
+    // Graceful mode when PUBLIC_CLUE_ENDPOINT is not configured yet
+    if (!endpoint) {
+      if (manualPreview) manualPreview.textContent = lastFormattedText;
+      showView('manual');
+      copyBtn?.focus();
+      return;
+    }
+
+    isSubmitting = true;
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Enviando pista…';
+    }
+
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await response.json().catch(() => ({} as Record<string, unknown>));
+
+      if (!response.ok || !data?.ok) {
+        const message =
+          response.status === 429
+            ? 'Muitos envios em poucos instantes. Aguarde alguns segundos e tente novamente.'
+            : typeof data?.error === 'string' && data.error
+              ? data.error
+              : 'Não foi possível enviar sua pista agora. Tente novamente ou copie o texto abaixo.';
+        showError(message, true);
+        return;
+      }
+
+      if (successRef) {
+        if (typeof data.issueNumber === 'number') {
+          successRef.hidden = false;
+          if (typeof data.issueUrl === 'string' && data.issueUrl.startsWith('https://github.com/')) {
+            successRef.innerHTML = `Referência: <a href="${data.issueUrl.replace(/"/g, '&quot;')}" target="_blank" rel="noopener noreferrer">#${data.issueNumber}</a>`;
+          } else {
+            successRef.textContent = `Referência: #${data.issueNumber}`;
+          }
+        } else if (typeof data.reference === 'string') {
+          successRef.hidden = false;
+          successRef.textContent = `Referência: ${data.reference}`;
+        } else {
+          successRef.hidden = true;
+          successRef.textContent = '';
+        }
+      }
+
+      showView('success');
+      doneBtn?.focus();
+    } catch {
+      showError(
+        'Sem conexão com o servidor de envio neste momento. Tente novamente em instantes ou copie o texto da pista.',
+        true
+      );
+    } finally {
+      isSubmitting = false;
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Enviar pista';
+      }
+    }
+  });
+</script>
+
+<style>
+  .clue-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 95;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(35, 32, 29, 0.34);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    opacity: 0;
+    transition: opacity 200ms ease;
+  }
+
+  .clue-backdrop.open {
+    opacity: 1;
+  }
+
+  .clue-backdrop[hidden] {
+    display: none;
+  }
+
+  .clue-dialog {
+    width: 100%;
+    max-width: 560px;
+    max-height: min(90dvh, 760px);
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-surface-solid);
+    border-radius: 22px;
+    box-shadow: var(--shadow-modal);
+    overflow: hidden;
+    transform: translateY(12px) scale(0.985);
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .clue-dialog.open {
+    transform: translateY(0) scale(1);
+  }
+
+  .clue-handle {
+    display: none;
+    width: 40px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--hairline-strong);
+    margin: 10px auto 0;
+    flex-shrink: 0;
+  }
+
+  .clue-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 22px 24px 14px;
+    border-bottom: 1px solid var(--hairline);
+    flex-shrink: 0;
+  }
+
+  .clue-kicker {
+    display: block;
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.11em;
+    color: var(--branch-borges-accent);
+    margin-bottom: 6px;
+  }
+
+  .clue-title {
+    font-family: var(--font-serif);
+    font-size: clamp(24px, 3vw, 28px);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    margin: 0;
+    color: var(--ink);
+  }
+
+  .clue-subtitle {
+    margin: 6px 0 0;
+    font-size: 13.5px;
+    line-height: 1.48;
+    color: var(--ink-secondary);
+  }
+
+  .clue-close {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink-secondary);
+    flex-shrink: 0;
+  }
+
+  .clue-close:hover {
+    background: var(--bg-pill-hover);
+    color: var(--ink);
+  }
+
+  .clue-body {
+    overflow-y: auto;
+    padding: 18px 24px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .clue-context {
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: #f5f1e7;
+    border: 1px dashed rgba(156, 123, 72, 0.45);
+  }
+
+  .clue-context-label {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: var(--branch-borges-accent);
+    margin-bottom: 4px;
+  }
+
+  .clue-context-text {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--ink-secondary);
+  }
+
+  .clue-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .clue-honeypot {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .clue-row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .clue-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .clue-label-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .clue-field label {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .clue-req {
+    color: var(--branch-brito-accent);
+  }
+
+  .clue-char-count {
+    font-size: 11px;
+    color: var(--ink-muted);
+  }
+
+  .clue-field input,
+  .clue-field textarea {
+    width: 100%;
+    padding: 10px 13px;
+    border-radius: 12px;
+    border: 1px solid var(--hairline-strong);
+    background: var(--bg-canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.45;
+    transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+  }
+
+  .clue-field textarea {
+    resize: vertical;
+    min-height: 104px;
+  }
+
+  .clue-field input::placeholder,
+  .clue-field textarea::placeholder {
+    color: var(--ink-muted);
+  }
+
+  .clue-field input:focus,
+  .clue-field textarea:focus {
+    outline: none;
+    background: var(--bg-surface-solid);
+    border-color: var(--ink);
+    box-shadow: 0 0 0 3px rgba(35, 32, 29, 0.08);
+  }
+
+  .clue-privacy-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 11px 13px;
+    border-radius: 12px;
+    background: #f4f1e8;
+    border: 1px solid var(--hairline);
+    font-size: 12.5px;
+    line-height: 1.48;
+    color: var(--ink-secondary);
+  }
+
+  .clue-privacy-note svg {
+    flex-shrink: 0;
+    margin-top: 2px;
+    color: var(--ink-muted);
+  }
+
+  .clue-alert {
+    padding: 11px 14px;
+    border-radius: 12px;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .clue-alert-error {
+    background: #f7eae8;
+    border: 1px solid rgba(149, 100, 95, 0.4);
+    color: #6b3935;
+  }
+
+  .clue-fallback-box {
+    display: flex;
+    justify-content: flex-start;
+  }
+
+  .clue-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding-top: 4px;
+  }
+
+  .clue-cancel-btn,
+  .clue-submit-btn,
+  .clue-copy-btn {
+    padding: 10px 18px;
+    font-size: 13.5px;
+  }
+
+  .clue-submit-btn:disabled {
+    opacity: 0.65;
+    cursor: wait;
+  }
+
+  .clue-state {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 8px 0 4px;
+  }
+
+  .clue-state-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 19px;
+  }
+
+  .clue-state-ok {
+    background: #e7efe8;
+    color: #35543c;
+    border: 1px solid rgba(70, 108, 78, 0.25);
+  }
+
+  .clue-state-info {
+    background: #f0ebe0;
+    color: #6b532c;
+    border: 1px solid rgba(156, 123, 72, 0.3);
+  }
+
+  .clue-state-title {
+    font-family: var(--font-serif);
+    font-size: 24px;
+    font-weight: 400;
+    margin: 0;
+    color: var(--ink);
+  }
+
+  .clue-state-text {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--ink-secondary);
+  }
+
+  .clue-ref {
+    margin: 0;
+    font-size: 12.5px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    background: #f4f1e8;
+    border: 1px solid var(--hairline);
+    color: var(--ink);
+  }
+
+  .clue-ref a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .clue-preview {
+    width: 100%;
+    margin: 4px 0 0;
+    padding: 13px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--hairline);
+    background: var(--bg-canvas);
+    color: var(--ink-secondary);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 220px;
+    overflow-y: auto;
+  }
+
+  .clue-state-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding-top: 6px;
+  }
+
+  /* Mobile bottom sheet */
+  @media (max-width: 640px) {
+    .clue-backdrop {
+      align-items: flex-end;
+      padding: 0;
+    }
+
+    .clue-dialog {
+      max-width: 100%;
+      max-height: 92dvh;
+      border-radius: 22px 22px 0 0;
+      transform: translateY(100%);
+    }
+
+    .clue-dialog.open {
+      transform: translateY(0);
+    }
+
+    .clue-handle {
+      display: block;
+    }
+
+    .clue-header {
+      padding: 14px 18px 12px;
+    }
+
+    .clue-body {
+      padding: 16px 18px max(22px, env(safe-area-inset-bottom, 18px));
+    }
+
+    .clue-row-2 {
+      grid-template-columns: 1fr;
+    }
+
+    .clue-actions {
+      justify-content: stretch;
+    }
+
+    .clue-actions .clue-cancel-btn,
+    .clue-actions .clue-submit-btn {
+      flex: 1;
+      justify-content: center;
+    }
+  }
+</style>

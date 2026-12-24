@@ -1,0 +1,9 @@
+name = "arquivo-familia-clues"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+
+[vars]
+GITHUB_OWNER = "samluiz"
+GITHUB_REPO = "family-tree"
+GITHUB_LABEL = "pista-familia"
+ALLOWED_ORIGINS = "https://samluiz.github.io,http://localhost:4321,http://127.0.0.1:4321"

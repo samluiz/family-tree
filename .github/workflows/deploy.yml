@@ -25,6 +25,8 @@ jobs:
         uses: withastro/action@v3
         with:
           node-version: 22
+        env:
+          PUBLIC_CLUE_ENDPOINT: ${{ vars.PUBLIC_CLUE_ENDPOINT }}
 
       - name: Run privacy audit on built dist/
         run: node scripts/verify-privacy.mjs

@@ -4,6 +4,8 @@ dist/
 
 # Dependencies
 node_modules/
+worker/node_modules/
+worker/.wrangler/
 
 # Environment & local overrides
 .env

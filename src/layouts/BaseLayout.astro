@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import NavDock from '../components/NavDock.astro';
 import SearchPalette from '../components/SearchPalette.astro';
+import ContributionModal from '../components/ContributionModal.astro';
 import { loadVault, BRANCH_META, CONFIDENCE_LABELS, getRelationshipLabel } from '../lib/vault';
 
 interface Props {
@@ -96,5 +97,6 @@ const searchItems = [
     <slot />
     <NavDock active={active} />
     <SearchPalette items={searchItems} />
+    <ContributionModal />
   </body>
 </html>

@@ -22,6 +22,7 @@ interface PersonPayload {
   privacyMasked: boolean;
   parents: string[];
   siblings: string[];
+  spouses: string[];
   familySearchId?: string;
   sources: string[];
   openQuestions: string[];
@@ -390,7 +391,7 @@ export function initFanChart(): void {
             'font-size': 12.5,
             fill: '#4a433b',
           });
-          subTxt.textContent = 'Rêgo Leal';
+          subTxt.textContent = 'Leal França';
           group.appendChild(subTxt);
 
           const metaTxt = el('text', {
@@ -614,6 +615,7 @@ export function initFanChart(): void {
 
     const parents = person.parents.map((id) => peopleById[id]).filter(Boolean);
     const siblings = person.siblings.map((id) => peopleById[id]).filter(Boolean);
+    const spouses = (person.spouses ?? []).map((id) => peopleById[id]).filter(Boolean);
     const sources = person.sources.map((id) => data.sourcesById[id]).filter(Boolean);
     const questions = person.openQuestions.map((id) => data.questionsById[id]).filter(Boolean);
 
@@ -659,6 +661,24 @@ export function initFanChart(): void {
       </div>
 
       ${person.notes ? `<div><h3 class="drawer-section-title">Notas</h3><p class="drawer-notes">${escapeHtml(person.notes.replace(/\*\*/g, '').replace(/\*/g, ''))}</p></div>` : ''}
+
+      ${
+        spouses.length
+          ? `<div>
+              <h3 class="drawer-section-title">Cônjuge</h3>
+              <div class="drawer-link-list">
+                ${spouses
+                  .map(
+                    (sp) => `<button type="button" class="drawer-person-btn" data-jump-person="${sp.id}">
+                      <strong>${escapeHtml(sp.name)}</strong>
+                      <span>${escapeHtml(sp.living ? 'casamento confirmado' : sp.displayYears || `G${sp.generation}`)}</span>
+                    </button>`
+                  )
+                  .join('')}
+              </div>
+            </div>`
+          : ''
+      }
 
       ${
         parents.length

@@ -25,6 +25,6 @@ tags:
   - piaui
 ---
 
-Trisavô materno de Samuel Luiz Rêgo Leal pelo ramo *Rêgo*, nascido por volta de **1857** no Piauí. Associado a *Maria Angélica do Rêgo* no FamilySearch (`LYVM-MCV` / `GRQV-7WP`).
+Trisavô materno de Samuel Luiz Leal França pelo ramo *Rêgo*, nascido por volta de **1857** no Piauí. Associado a *Maria Angélica do Rêgo* no FamilySearch (`LYVM-MCV` / `GRQV-7WP`).
 
 Pais conhecidos dos irmãos *Protásio de Oliveira Costa*, *Raimundo de Oliveira Costa* (nasc. 1909) e *Maria do Carmo Oliveira Rêgo* (1915–1998).

@@ -26,6 +26,6 @@ tags:
   - borges-leal
 ---
 
-Pai de Samuel Luiz Rêgo Leal, filho de *Luiz Borges Leal* e *Maria do Livramento Cardoso Rocha Leal*. Irmão confirmado de *Aislan Luiz da Rocha Leal*, ambos ligados a Teresina/PI.
+Pai de Samuel Luiz Leal França (*nasc. Samuel Luiz Rêgo Leal*), filho de *Luiz Borges Leal* e *Maria do Livramento Cardoso Rocha Leal*. Irmão confirmado de *Aislan Luiz da Rocha Leal*, ambos ligados a Teresina/PI.
 
 > **Privacidade:** Pessoa viva — datas exatas são omitidas do repositório público e protegidas no build padrão.

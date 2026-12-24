@@ -25,6 +25,6 @@ tags:
   - carminha
 ---
 
-Avó materna de Samuel Luiz Rêgo Leal, carinhosamente chamada de **Carminha**. Confirmada por certidão de nascimento.
+Avó materna de Samuel Luiz Leal França, carinhosamente chamada de **Carminha**. Confirmada por certidão de nascimento.
 
 Ainda estão em aberto os nomes de seus pais e a possível conexão do ramo *Brito* com a figura de *Dieta (Diêta)* e com o núcleo *Brito do Rêgo* de Parnaíba/PI.

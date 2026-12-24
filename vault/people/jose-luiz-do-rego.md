@@ -33,6 +33,6 @@ tags:
   - rego
 ---
 
-Avô materno de Samuel Luiz Rêgo Leal (1937–2020), com vida registrada em Teresina/PI. Irmão confirmado de *Joaquim de Oliveira Rego*.
+Avô materno de Samuel Luiz Leal França (1937–2020), com vida registrada em Teresina/PI. Irmão confirmado de *Joaquim de Oliveira Rego*.
 
 A filiação aponta para *Maria do Carmo Oliveira Rêgo* (1915–1998, pista `GRQV-7WP`), enquanto o nome completo do pai ainda precisa de confirmação documental.

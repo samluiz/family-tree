@@ -3,7 +3,8 @@
 > Este repositório segue o formato de *genealogy vault* com fontes verificáveis e **Modo Privacidade** ativo por padrão no build público. Datas exatas de pessoas vivas nunca são commitadas neste repositório; podem ser mantidas localmente em `vault/private.local.json` (ignorado pelo git).
 
 ## Geração 1 — Raiz (Ego)
-- **#1 Samuel Luiz Rêgo Leal** — *vivo* · Teresina/PI · `Provado` (Certidão de Nascimento)
+- **#1 Samuel Luiz Leal França** *(nasc. Samuel Luiz Rêgo Leal)* — *vivo* · Teresina/PI · `Provado` (Certidão de Nascimento)
+  - Cônjuge: **Ana Luíza França Machado (Leal)** — *viva* · `Provado`
 
 ## Geração 2 — Pais
 - **#2 Aristóteles Luiz da Rocha Leal** — *vivo* · Teresina/PI · `Provado` · Irmão confirmado: *Aislan Luiz da Rocha Leal*

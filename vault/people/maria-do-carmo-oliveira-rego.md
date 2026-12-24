@@ -33,6 +33,6 @@ tags:
   - rego
 ---
 
-Bisavó materna de Samuel Luiz Rêgo Leal e mãe provável de *José Luiz do Rêgo*. Nascida em **08/06/1915** em **União/PI** e falecida em **11/11/1998** em **Teresina/PI**, segundo o perfil FamilySearch `GRQV-7WP`.
+Bisavó materna de Samuel Luiz Leal França e mãe provável de *José Luiz do Rêgo*. Nascida em **08/06/1915** em **União/PI** e falecida em **11/11/1998** em **Teresina/PI**, segundo o perfil FamilySearch `GRQV-7WP`.
 
 Filha provável de *Joaquim de Oliveira Costa* e *Maria Angélica do Rêgo* (`LYVM-MCV`).

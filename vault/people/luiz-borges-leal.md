@@ -25,6 +25,6 @@ tags:
   - picos
 ---
 
-Avô paterno de Samuel Luiz Rêgo Leal e cabeça do ramo **Borges Leal** nesta árvore. Possui registros documentais em Teresina/PI (certidão de nascimento e TJ-PI).
+Avô paterno de Samuel Luiz Leal França e cabeça do ramo **Borges Leal** nesta árvore. Possui registros documentais em Teresina/PI (certidão de nascimento e TJ-PI).
 
 A pesquisa atual investiga se este núcleo se conecta ao tronco histórico *Borges Leal Castello Branco*, com raízes em **Campo Maior** e **Picos**.

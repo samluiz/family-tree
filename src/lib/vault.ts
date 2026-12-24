@@ -26,6 +26,7 @@ const PersonFrontmatterSchema = z.object({
   deathPlace: z.string().optional(),
   parents: z.array(z.string()).default([]),
   siblings: z.array(z.string()).default([]),
+  spouses: z.array(z.string()).default([]),
   familySearchId: z.string().optional(),
   sources: z.array(z.string()).default([]),
   openQuestions: z.array(z.string()).default([]),

@@ -25,6 +25,6 @@ tags:
   - lian-boutique
 ---
 
-Avó paterna de Samuel Luiz Rêgo Leal e referência do ramo **Cardoso Rocha**. Há registros confirmados em Teresina/PI (certidão e TJ-PI), além da referência histórica à antiga **Lian Boutique** (1979).
+Avó paterna de Samuel Luiz Leal França e referência do ramo **Cardoso Rocha**. Há registros confirmados em Teresina/PI (certidão e TJ-PI), além da referência histórica à antiga **Lian Boutique** (1979).
 
 Falta localizar a filiação (pais) de Maria do Livramento Cardoso Rocha Leal para abrir o quadrante superior dos *Cardoso Rocha*.

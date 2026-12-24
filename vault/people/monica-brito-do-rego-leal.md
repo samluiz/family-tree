@@ -26,6 +26,6 @@ tags:
   - brito
 ---
 
-Mãe de Samuel Luiz Rêgo Leal, filha de *José Luiz do Rêgo* e *Carmina de Maria Brito Rêgo* (*Carminha*).
+Mãe de Samuel Luiz Leal França (*nasc. Samuel Luiz Rêgo Leal*), filha de *José Luiz do Rêgo* e *Carmina de Maria Brito Rêgo* (*Carminha*).
 
 > **Privacidade:** Pessoa viva — datas exatas são omitidas do repositório público e protegidas no build padrão.

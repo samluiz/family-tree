@@ -28,6 +28,6 @@ tags:
   - piaui
 ---
 
-Trisavó materna de Samuel Luiz Rêgo Leal pelo ramo *Rêgo*. Nascida em **13/10/1876** e falecida em **12/11/1963** no Piauí.
+Trisavó materna de Samuel Luiz Leal França pelo ramo *Rêgo*. Nascida em **13/10/1876** e falecida em **12/11/1963** no Piauí.
 
 O perfil FamilySearch `LYVM-MCV` reúne **7 fontes anexadas**, tornando esta uma das pistas mais promissoras para expandir a árvore além da 5ª geração.

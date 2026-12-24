@@ -13,8 +13,11 @@ import {
 const vault = loadVault();
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
+const defaultRootId = vault.people.find((p) => p.ahnentafel === 1)?.id ?? 'samuel-luiz-rego-leal';
+
 const chartPayload = {
   base,
+  defaultRootId,
   privateBuild: vault.privateBuild,
   branchMeta: BRANCH_META,
   confidenceLabels: CONFIDENCE_LABELS,
@@ -82,6 +85,12 @@ const chartPayload = {
             <path d="m6 9 6 6 6-6" />
           </svg>
         </button>
+      </div>
+
+      <div id="root-chip" class="pill root-chip" hidden role="status" aria-live="polite">
+        <span class="root-chip-text">Raiz: <strong id="root-chip-name"></strong></span>
+        <span class="stepper-divider" aria-hidden="true"></span>
+        <button type="button" id="root-reset-btn" class="root-reset-btn">Voltar para Samuel</button>
       </div>
 
       <div class="hud-collapsible" id="hud-collapsible">
@@ -309,6 +318,45 @@ const chartPayload = {
     padding: 7px 12px;
     font-size: 12.5px;
     gap: 5px;
+  }
+
+  .root-chip {
+    padding: 6px 8px 6px 13px;
+    gap: 6px;
+    font-size: 12.5px;
+    color: var(--ink-secondary);
+    max-width: min(360px, calc(100vw - 56px));
+  }
+
+  .root-chip[hidden] {
+    display: none;
+  }
+
+  .root-chip-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .root-chip-text strong {
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .root-reset-btn {
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink);
+    background: rgba(35, 32, 29, 0.06);
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background-color 140ms ease;
+  }
+
+  .root-reset-btn:hover {
+    background: var(--bg-pill-hover);
   }
 
   .hud-collapsible {
@@ -726,6 +774,63 @@ const chartPayload = {
     color: var(--ink-secondary);
   }
 
+  :global(.drawer-actions) {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid var(--hairline);
+  }
+
+  :global(.drawer-root-row) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  :global(.drawer-root-btn) {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 9px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    background: var(--bg-canvas);
+    border: 1px solid var(--hairline-strong);
+    box-shadow: none;
+    color: var(--ink);
+    transition: background-color 140ms ease, border-color 140ms ease;
+  }
+
+  :global(.drawer-root-btn:hover) {
+    background: var(--bg-pill-hover);
+    border-color: var(--ink);
+  }
+
+  :global(.drawer-copy-btn) {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 9px 14px;
+    font-size: 12.5px;
+    font-weight: 500;
+    background: transparent;
+    border: 1px solid var(--hairline);
+    box-shadow: none;
+    color: var(--ink-secondary);
+    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+  }
+
+  :global(.drawer-copy-btn:hover) {
+    background: var(--bg-pill-hover);
+    color: var(--ink);
+    border-color: var(--hairline-strong);
+  }
+
+  :global(.drawer-copy-btn.is-copied) {
+    background: #e7efe8;
+    border-color: rgba(70, 108, 78, 0.35);
+    color: #35543c;
+  }
+
   /* Responsive mobile layout */
   @media (max-width: 900px) {
     .chart-hint {
@@ -752,6 +857,18 @@ const chartPayload = {
 
     .mobile-filter-btn {
       display: inline-flex;
+    }
+
+    .root-chip {
+      padding: 5px 6px 5px 11px;
+      font-size: 11.5px;
+      max-width: calc(100vw - 28px);
+      gap: 4px;
+    }
+
+    .root-reset-btn {
+      padding: 3px 8px;
+      font-size: 11.5px;
     }
 
     .hud-collapsible {

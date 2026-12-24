@@ -53,6 +53,7 @@ interface QuestionPayload {
 
 interface ChartPayload {
   base: string;
+  defaultRootId?: string;
   privateBuild: boolean;
   branchMeta: Record<
     string,
@@ -143,6 +144,73 @@ function wrapShortName(name: string, maxChars: number): string[] {
   return lines.slice(0, 2);
 }
 
+function getBranchForAhn(ahn: number): 'root' | 'borges-leal' | 'cardoso-rocha' | 'rego' | 'brito' {
+  if (ahn === 1) return 'root';
+  let cur = ahn;
+  while (cur >= 8) cur = Math.floor(cur / 2);
+  if (cur === 2 || cur === 4) return 'borges-leal';
+  if (cur === 5) return 'cardoso-rocha';
+  if (cur === 3 || cur === 6) return 'rego';
+  return 'brito';
+}
+
+function getRelativeRelationLabel(ahn: number): string {
+  if (ahn === 1) return 'Raiz (pessoa central)';
+  if (ahn === 2) return 'Pai';
+  if (ahn === 3) return 'Mãe';
+  if (ahn === 4) return 'Avô paterno';
+  if (ahn === 5) return 'Avó paterna';
+  if (ahn === 6) return 'Avô materno';
+  if (ahn === 7) return 'Avó materna';
+  const gen = Math.floor(Math.log2(ahn)) + 1;
+  const side = ahn < Math.pow(2, gen - 1) + Math.pow(2, gen - 2) ? 'paterno' : 'materno';
+  const male = ahn % 2 === 0;
+  const genName: Record<number, string> = {
+    4: male ? 'Bisavô' : 'Bisavó',
+    5: male ? 'Trisavô' : 'Trisavó',
+    6: male ? 'Tetravô' : 'Tetravó',
+    7: male ? 'Pentavô' : 'Pentavó',
+    8: male ? 'Hexavô' : 'Hexavó',
+  };
+  return `${genName[gen] ?? 'Ancestral'} (${side})`;
+}
+
+function splitCenterName(name: string): [string, string] {
+  const cleaned = name.replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim();
+  const words = cleaned.split(' ').filter(Boolean);
+  if (words.length <= 2) return [words[0] ?? cleaned, words[1] ?? ''];
+  if (words.length === 3) return [`${words[0]} ${words[1]}`, words[2]];
+  // Prefer keeping the first two tokens on line 1 when short enough
+  const firstTwo = `${words[0]} ${words[1]}`;
+  const rest = words.slice(2).join(' ');
+  if (firstTwo.length <= 14 && rest.length <= 16) return [firstTwo, rest];
+  if (words[0].length <= 12) return [words[0], words.slice(1).join(' ')];
+  return [firstTwo, rest];
+}
+
+function copyTextToClipboard(text: string): Promise<boolean> {
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    return navigator.clipboard.writeText(text).then(
+      () => true,
+      () => false
+    );
+  }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return Promise.resolve(ok);
+  } catch {
+    return Promise.resolve(false);
+  }
+}
+
 export function initFanChart(): void {
   const dataEl = document.getElementById('vault-chart-data');
   const svgEl = document.getElementById('fan-chart-svg') as SVGSVGElement | null;
@@ -151,16 +219,98 @@ export function initFanChart(): void {
 
   const data: ChartPayload = JSON.parse(dataEl.textContent || '{}');
   const peopleById = Object.fromEntries(data.people.map((p) => [p.id, p]));
-  const ahnMap: Record<number, PersonPayload> = {};
-  for (const p of data.people) {
-    if (p.ahnentafel) ahnMap[p.ahnentafel] = p;
+  const defaultRootId =
+    (data.defaultRootId && peopleById[data.defaultRootId] ? data.defaultRootId : null) ??
+    data.people.find((p) => p.ahnentafel === 1)?.id ??
+    data.people[0]?.id ??
+    '';
+
+  function buildAhnGraph(rootId: string): {
+    ahnMap: Record<number, PersonPayload>;
+    personAhn: Record<string, number>;
+  } {
+    const ahnMap: Record<number, PersonPayload> = {};
+    const personAhn: Record<string, number> = {};
+    const root = peopleById[rootId];
+    if (!root) return { ahnMap, personAhn };
+
+    const queue: Array<{ id: string; ahn: number }> = [{ id: rootId, ahn: 1 }];
+    const visited = new Set<string>([rootId]);
+    ahnMap[1] = root;
+    personAhn[rootId] = 1;
+
+    while (queue.length > 0) {
+      const current = queue.shift()!;
+      const person = peopleById[current.id];
+      if (!person || current.ahn * 2 > 255) continue;
+      const parents = person.parents ?? [];
+      parents.slice(0, 2).forEach((parentId, idx) => {
+        if (!parentId || !peopleById[parentId] || visited.has(parentId)) return;
+        const parentAhn = current.ahn * 2 + idx;
+        if (parentAhn > 255) return;
+        visited.add(parentId);
+        ahnMap[parentAhn] = peopleById[parentId];
+        personAhn[parentId] = parentAhn;
+        queue.push({ id: parentId, ahn: parentAhn });
+      });
+    }
+    return { ahnMap, personAhn };
+  }
+
+  function getValidRootFromUrl(): string {
+    const params = new URLSearchParams(window.location.search);
+    const raiz = params.get('raiz');
+    if (raiz && peopleById[raiz]) return raiz;
+    return defaultRootId;
+  }
+
+  function buildRootUrl(personId: string): string {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('person');
+    if (personId === defaultRootId) {
+      url.searchParams.delete('raiz');
+    } else {
+      url.searchParams.set('raiz', personId);
+    }
+    return url.toString();
+  }
+
+  function getRelativeRelation(person: PersonPayload): string {
+    if (activeRootId === defaultRootId) {
+      return person.relationFull;
+    }
+    const relAhn = activePersonAhn[person.id];
+    if (relAhn) {
+      return getRelativeRelationLabel(relAhn);
+    }
+    return `${person.relationFull} (ref. Samuel)`;
   }
 
   // Interactive state
+  let activeRootId = getValidRootFromUrl();
+  let { ahnMap: activeAhnMap, personAhn: activePersonAhn } = buildAhnGraph(activeRootId);
   let maxGenerations = 5;
   let showClues = true;
   let selectedAhn: number | null = null;
   let selectedPersonId: string | null = null;
+
+  const rootChip = document.getElementById('root-chip') as HTMLDivElement | null;
+  const rootChipName = document.getElementById('root-chip-name') as HTMLElement | null;
+  const rootResetBtn = document.getElementById('root-reset-btn') as HTMLButtonElement | null;
+
+  function syncRootUI() {
+    const activeRoot = peopleById[activeRootId];
+    const isDefault = activeRootId === defaultRootId;
+    if (rootChip && rootChipName) {
+      rootChip.hidden = isDefault;
+      if (!isDefault && activeRoot) {
+        rootChipName.textContent = activeRoot.shortName || activeRoot.name;
+      }
+    }
+    if (activeRoot) {
+      svgEl!.setAttribute('aria-label', `Leque genealógico de ${activeRoot.name}`);
+    }
+  }
 
   // Build SVG defs (diagonal hatch patterns for each branch)
   const defs = el('defs');
@@ -291,10 +441,22 @@ export function initFanChart(): void {
 
       for (let i = 0; i < slotCount; i++) {
         const ahn = startAhn + i;
-        const person = ahnMap[ahn];
+        const person = activeAhnMap[ahn];
+        const isDefaultRoot = activeRootId === defaultRootId;
         const posMeta = data.positionsMeta[ahn];
-        const branch = person ? person.branch : (posMeta?.branch ?? 'borges-leal');
+        const computedBranch = getBranchForAhn(ahn);
+        const branch =
+          g === 1
+            ? 'root'
+            : isDefaultRoot
+              ? person
+                ? person.branch
+                : (posMeta?.branch ?? computedBranch)
+              : computedBranch;
         const branchInfo = branch === 'root' ? null : data.branchMeta[branch];
+        const relLabel = isDefaultRoot
+          ? (person?.relationFull ?? posMeta?.relation ?? `Geração ${g}`)
+          : getRelativeRelationLabel(ahn);
 
         // If "Ocultar pistas" is active, skip unknown wedges and possible leads (show blank placeholder line instead)
         const isUnknown = !person;
@@ -311,8 +473,8 @@ export function initFanChart(): void {
           role: 'button',
           tabindex: person || g <= 5 ? '0' : '-1',
           'aria-label': person
-            ? `${person.name}, ${person.relationFull}, ${data.confidenceLabels[person.confidence]}`
-            : `Posição desconhecida: ${posMeta?.relation ?? `G${g}`}`,
+            ? `${person.name}, ${relLabel}, ${data.confidenceLabels[person.confidence]}`
+            : `Posição desconhecida: ${relLabel}`,
           'data-ahn': ahn,
         });
 
@@ -371,28 +533,33 @@ export function initFanChart(): void {
 
         // Typography inside wedge
         if (g === 1 && person) {
+          const [line1, line2] = splitCenterName(person.name);
+          const nameFontSize = line1.length > 14 ? 13 : 15;
           const nameTxt = el('text', {
             x: 0,
-            y: -38,
+            y: line2 ? -38 : -29,
             'text-anchor': 'middle',
             'font-family': 'var(--font-serif)',
-            'font-size': 15.5,
+            'font-size': nameFontSize,
             'font-weight': 500,
             fill: '#23201d',
           });
-          nameTxt.textContent = 'Samuel Luiz';
+          nameTxt.textContent = line1;
           group.appendChild(nameTxt);
 
-          const subTxt = el('text', {
-            x: 0,
-            y: -21,
-            'text-anchor': 'middle',
-            'font-family': 'var(--font-serif)',
-            'font-size': 12.5,
-            fill: '#4a433b',
-          });
-          subTxt.textContent = 'Leal França';
-          group.appendChild(subTxt);
+          if (line2) {
+            const subFontSize = line2.length > 16 ? 11 : 12.2;
+            const subTxt = el('text', {
+              x: 0,
+              y: -21,
+              'text-anchor': 'middle',
+              'font-family': 'var(--font-serif)',
+              'font-size': subFontSize,
+              fill: '#4a433b',
+            });
+            subTxt.textContent = line2;
+            group.appendChild(subTxt);
+          }
 
           const metaTxt = el('text', {
             x: 0,
@@ -403,7 +570,13 @@ export function initFanChart(): void {
             'font-size': 10.5,
             fill: '#787066',
           });
-          metaTxt.textContent = data.privateBuild && person.displayYears ? person.displayYears : 'raiz · Piauí';
+          const rootMeta =
+            !person.privacyMasked && person.displayYears
+              ? person.displayYears
+              : person.birthPlace && person.birthPlace.toLowerCase().includes('piau')
+                ? 'raiz · Piauí'
+                : 'raiz';
+          metaTxt.textContent = rootMeta;
           group.appendChild(metaTxt);
         } else if (person && (g === 2 || g === 3)) {
           // Tangent upright text (always upright!)
@@ -515,7 +688,7 @@ export function initFanChart(): void {
           if (person) {
             openPersonDrawer(person);
           } else {
-            openUnknownDrawer(ahn, posMeta?.relation ?? `Geração ${g}`, branch);
+            openUnknownDrawer(ahn, relLabel, branch);
           }
         };
 
@@ -600,12 +773,45 @@ export function initFanChart(): void {
     }, 240);
   }
 
+  function setRoot(rootId: string, options: { pushHistory?: boolean; fit?: boolean; closeDrawerAfter?: boolean } = {}) {
+    const validId = peopleById[rootId] ? rootId : defaultRootId;
+    if (options.pushHistory !== false) {
+      const nextUrl = buildRootUrl(validId);
+      if (nextUrl !== window.location.href) {
+        window.history.pushState({ raiz: validId }, '', nextUrl);
+      }
+    }
+    activeRootId = validId;
+    const graph = buildAhnGraph(activeRootId);
+    activeAhnMap = graph.ahnMap;
+    activePersonAhn = graph.personAhn;
+    selectedAhn = null;
+    selectedPersonId = null;
+    syncRootUI();
+    renderChart();
+    if (options.closeDrawerAfter && drawer && !drawer.hidden) {
+      closeDrawer();
+    }
+    if (options.fit !== false) {
+      fitToView(maxGenerations, true);
+    }
+  }
+
+  rootResetBtn?.addEventListener('click', () => {
+    setRoot(defaultRootId, { pushHistory: true, fit: true, closeDrawerAfter: true });
+  });
+
   function openPersonDrawer(person: PersonPayload) {
     if (!drawerMetaTop || !drawerContent) return;
 
+    const relAhn = activePersonAhn[person.id];
+    const relGen = relAhn ? Math.floor(Math.log2(relAhn)) + 1 : person.generation;
+    const relText = getRelativeRelation(person);
+    const isActiveRoot = person.id === activeRootId;
+
     drawerMetaTop.innerHTML = `
       <span class="badge-confidence ${person.confidence}">${escapeHtml(data.confidenceLabels[person.confidence])}</span>
-      <span class="badge-confidence">G${person.generation}</span>
+      <span class="badge-confidence">G${relGen}</span>
       ${
         person.branch !== 'root'
           ? `<span class="badge-confidence"><i class="branch-dot ${person.branch}"></i>${escapeHtml(person.branchLabel)}</span>`
@@ -627,7 +833,7 @@ export function initFanChart(): void {
       <div>
         <h2 class="drawer-name">${escapeHtml(person.name)}</h2>
         ${person.nickname ? `<p class="drawer-nickname">conhecida como “${escapeHtml(person.nickname)}”</p>` : ''}
-        <p class="drawer-relation">${escapeHtml(person.relationFull)}${person.ahnentafel ? ` · Posição #${person.ahnentafel}` : ''}</p>
+        <p class="drawer-relation">${escapeHtml(relText)}${relAhn ? ` · Posição #${relAhn}` : ''}</p>
       </div>
 
       ${
@@ -756,7 +962,35 @@ export function initFanChart(): void {
           : ''
       }
 
-      <div style="padding-top:4px;border-top:1px solid var(--hairline);">
+      <div class="drawer-actions">
+        <div class="drawer-root-row">
+          ${
+            !isActiveRoot
+              ? `<button
+                  type="button"
+                  class="pill drawer-root-btn"
+                  data-set-root="${escapeHtml(person.id)}"
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                    <circle cx="12" cy="12" r="3" />
+                    <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
+                  </svg>
+                  Ver como raiz
+                </button>`
+              : ''
+          }
+          <button
+            type="button"
+            class="pill drawer-copy-btn"
+            data-copy-root-link="${escapeHtml(person.id)}"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+            </svg>
+            <span>Copiar link desta visão</span>
+          </button>
+        </div>
         <button
           type="button"
           class="pill pill-dark"
@@ -770,11 +1004,35 @@ export function initFanChart(): void {
       </div>
     `;
 
+    drawerContent.querySelector<HTMLButtonElement>('[data-set-root]')?.addEventListener('click', (e) => {
+      const targetId = (e.currentTarget as HTMLButtonElement).dataset.setRoot;
+      if (targetId && peopleById[targetId]) {
+        setRoot(targetId, { pushHistory: true, fit: true, closeDrawerAfter: true });
+      }
+    });
+
+    drawerContent.querySelector<HTMLButtonElement>('[data-copy-root-link]')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget as HTMLButtonElement;
+      const targetId = btn.dataset.copyRootLink || defaultRootId;
+      const link = buildRootUrl(targetId);
+      const label = btn.querySelector('span');
+      const ok = await copyTextToClipboard(link);
+      if (label) {
+        const original = label.textContent || 'Copiar link desta visão';
+        label.textContent = ok ? 'Link copiado!' : 'Erro ao copiar';
+        if (ok) btn.classList.add('is-copied');
+        window.setTimeout(() => {
+          label.textContent = original;
+          btn.classList.remove('is-copied');
+        }, 2000);
+      }
+    });
+
     drawerContent.querySelectorAll<HTMLButtonElement>('[data-jump-person]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const target = peopleById[btn.dataset.jumpPerson || ''];
         if (target) {
-          selectedAhn = target.ahnentafel ?? null;
+          selectedAhn = activePersonAhn[target.id] ?? null;
           selectedPersonId = target.id;
           renderChart();
           openPersonDrawer(target);
@@ -790,7 +1048,7 @@ export function initFanChart(): void {
     const branchInfo = data.branchMeta[branch];
     const gen = Math.floor(Math.log2(ahn)) + 1;
     const childAhn = Math.floor(ahn / 2);
-    const child = ahnMap[childAhn];
+    const child = activeAhnMap[childAhn];
     const matchingQuestions = Object.values(data.questionsById).filter(
       (q) => (child && q.relatedPeople.includes(child.id)) || q.branch === branch
     );
@@ -861,11 +1119,13 @@ export function initFanChart(): void {
   (window as any).__openPersonDrawer = (personId: string) => {
     const p = peopleById[personId];
     if (!p) return;
-    if (p.generation > maxGenerations && p.ahnentafel) {
-      maxGenerations = Math.min(8, Math.max(maxGenerations, p.generation));
+    const relAhn = activePersonAhn[p.id];
+    const relGen = relAhn ? Math.floor(Math.log2(relAhn)) + 1 : 0;
+    if (relGen > maxGenerations && relAhn) {
+      maxGenerations = Math.min(8, Math.max(maxGenerations, relGen));
       syncGenUI();
     }
-    selectedAhn = p.ahnentafel ?? null;
+    selectedAhn = relAhn ?? null;
     selectedPersonId = p.id;
     renderChart();
     openPersonDrawer(p);
@@ -961,12 +1221,23 @@ export function initFanChart(): void {
   );
 
   // Initial render & fit
+  syncRootUI();
   syncGenUI();
   renderChart();
   fitToView(maxGenerations, false);
 
   window.addEventListener('resize', () => {
     fitToView(maxGenerations, false);
+  });
+
+  window.addEventListener('popstate', () => {
+    const nextRoot = getValidRootFromUrl();
+    setRoot(nextRoot, { pushHistory: false, fit: true, closeDrawerAfter: true });
+    const params = new URLSearchParams(window.location.search);
+    const personParam = params.get('person');
+    if (personParam && peopleById[personParam]) {
+      (window as any).__openPersonDrawer(personParam);
+    }
   });
 
   // Support deep link ?person=<id>

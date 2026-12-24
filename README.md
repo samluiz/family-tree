@@ -2,7 +2,7 @@
 
 Arquivo genealógico editorial construído com **Astro** e um *vault* estruturado em Markdown + YAML, publicado automaticamente no **GitHub Pages**.
 
-**Site ao vivo:** https://samluiz.github.io/family-tree/
+**Site ao vivo:** https://family.samluiz.com/
 
 ## Visões incluídas
 

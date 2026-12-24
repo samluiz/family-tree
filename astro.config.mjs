@@ -1,8 +1,8 @@
 import { defineConfig } from 'astro/config';
 
 export default defineConfig({
-  site: 'https://samluiz.github.io',
-  base: '/family-tree',
+  site: 'https://family.samluiz.com',
+  base: '/',
   output: 'static',
   trailingSlash: 'ignore',
   build: {

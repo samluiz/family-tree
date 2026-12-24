@@ -1,0 +1,96 @@
+---
+interface Props {
+  active: 'arvore' | 'artefatos' | 'tempo' | 'lugares' | 'resumo';
+}
+
+const { active } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+const items = [
+  { id: 'arvore', label: 'Árvore', href: `${base}/` },
+  { id: 'artefatos', label: 'Artefatos', href: `${base}/artefatos` },
+  { id: 'tempo', label: 'Tempo', href: `${base}/tempo` },
+  { id: 'lugares', label: 'Lugares', href: `${base}/lugares` },
+  { id: 'resumo', label: 'Resumo', href: `${base}/resumo` },
+] as const;
+---
+
+<nav class="nav-dock" aria-label="Navegação principal">
+  <div class="nav-pill">
+    {items.map((item) => (
+      <a
+        href={item.href}
+        class:list={['nav-item', { active: active === item.id }]}
+        aria-current={active === item.id ? 'page' : undefined}
+      >
+        {item.label}
+      </a>
+    ))}
+  </div>
+</nav>
+
+<style>
+  .nav-dock {
+    position: fixed;
+    left: 28px;
+    bottom: max(24px, env(safe-area-inset-bottom, 16px));
+    z-index: 40;
+    pointer-events: none;
+  }
+
+  .nav-pill {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px;
+    border-radius: 999px;
+    background: rgba(255, 253, 248, 0.92);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: var(--shadow-pill);
+    max-width: calc(100vw - 24px);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .nav-pill::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav-item {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 15px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-secondary);
+    white-space: nowrap;
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+
+  .nav-item:hover {
+    color: var(--ink);
+    background: var(--bg-pill-hover);
+  }
+
+  .nav-item.active {
+    background: var(--ink);
+    color: var(--bg-canvas);
+  }
+
+  @media (max-width: 720px) {
+    .nav-dock {
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: max(14px, env(safe-area-inset-bottom, 12px));
+    }
+
+    .nav-item {
+      padding: 8px 12px;
+      font-size: 12.5px;
+    }
+  }
+</style>

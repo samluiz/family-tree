@@ -1,0 +1,365 @@
+---
+interface SearchItem {
+  kind: 'person' | 'lead' | 'source';
+  id: string;
+  title: string;
+  subtitle: string;
+  branch: string;
+  branchLabel: string;
+  confidence: string;
+  confidenceLabel: string;
+  searchText: string;
+  href: string;
+}
+
+interface Props {
+  items: SearchItem[];
+}
+
+const { items } = Astro.props;
+---
+
+<div
+  id="search-palette"
+  class="search-backdrop"
+  role="dialog"
+  aria-modal="true"
+  aria-label="Buscar no arquivo da família"
+  hidden
+>
+  <div class="search-dialog">
+    <div class="search-input-row">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-3.5-3.5" />
+      </svg>
+      <input
+        id="search-input"
+        type="search"
+        placeholder="Buscar por nome, apelido, cidade, ramo ou ID FamilySearch…"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <button type="button" id="search-close" class="kbd-btn" aria-label="Fechar busca">Esc</button>
+    </div>
+    <div id="search-results" class="search-results" role="listbox"></div>
+    <div class="search-footer">
+      <span>Dica: experimente <em>Carminha</em>, <em>União</em>, <em>GRQV-7WP</em> ou <em>Dieta</em></span>
+      <span class="search-count" id="search-count"></span>
+    </div>
+  </div>
+</div>
+
+<script id="search-index-data" type="application/json" set:html={JSON.stringify(items)} />
+
+<script>
+  interface SearchItem {
+    kind: 'person' | 'lead' | 'source';
+    id: string;
+    title: string;
+    subtitle: string;
+    branch: string;
+    branchLabel: string;
+    confidence: string;
+    confidenceLabel: string;
+    searchText: string;
+    href: string;
+  }
+
+  const dataEl = document.getElementById('search-index-data');
+  const items: SearchItem[] = dataEl ? JSON.parse(dataEl.textContent || '[]') : [];
+  const backdrop = document.getElementById('search-palette') as HTMLDivElement | null;
+  const input = document.getElementById('search-input') as HTMLInputElement | null;
+  const resultsEl = document.getElementById('search-results') as HTMLDivElement | null;
+  const countEl = document.getElementById('search-count') as HTMLSpanElement | null;
+  const closeBtn = document.getElementById('search-close') as HTMLButtonElement | null;
+
+  let activeIdx = 0;
+  let currentMatches: SearchItem[] = [];
+
+  function normalize(str: string): string {
+    return str
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+  }
+
+  function render(query: string) {
+    if (!resultsEl || !countEl) return;
+    const q = normalize(query.trim());
+    currentMatches = q
+      ? items.filter((it) => normalize(it.searchText).includes(q) || normalize(it.title).includes(q))
+      : items.slice(0, 12);
+
+    activeIdx = 0;
+    countEl.textContent = q
+      ? `${currentMatches.length} resultado${currentMatches.length === 1 ? '' : 's'}`
+      : `${items.length} registros no arquivo`;
+
+    if (currentMatches.length === 0) {
+      resultsEl.innerHTML = `<div class="search-empty">Nenhum registro encontrado para “${query.replace(/[<>&"]/g, '')}”.</div>`;
+      return;
+    }
+
+    const kindLabel: Record<string, string> = {
+      person: 'Pessoa',
+      lead: 'Pista',
+      source: 'Fonte',
+    };
+
+    resultsEl.innerHTML = currentMatches
+      .map(
+        (it, i) => `
+      <a class="search-row${i === 0 ? ' is-active' : ''}" href="${it.href}" data-kind="${it.kind}" data-id="${it.id}" data-idx="${i}">
+        <span class="search-row-dot branch-dot ${it.branch}"></span>
+        <span class="search-row-body">
+          <span class="search-row-title">${it.title}</span>
+          <span class="search-row-sub">${it.subtitle}</span>
+        </span>
+        <span class="search-row-meta">${kindLabel[it.kind] ?? it.kind}</span>
+      </a>`
+      )
+      .join('');
+
+    resultsEl.querySelectorAll<HTMLAnchorElement>('.search-row').forEach((row) => {
+      row.addEventListener('click', (e) => {
+        const kind = row.dataset.kind;
+        const id = row.dataset.id;
+        // If on the fan chart page and clicking a person, open drawer directly without reload
+        if (kind === 'person' && id && typeof (window as any).__openPersonDrawer === 'function') {
+          e.preventDefault();
+          closePalette();
+          (window as any).__openPersonDrawer(id);
+        }
+      });
+    });
+  }
+
+  function updateActiveRow() {
+    if (!resultsEl) return;
+    const rows = resultsEl.querySelectorAll<HTMLAnchorElement>('.search-row');
+    rows.forEach((r, i) => {
+      r.classList.toggle('is-active', i === activeIdx);
+      if (i === activeIdx) r.scrollIntoView({ block: 'nearest' });
+    });
+  }
+
+  function openPalette() {
+    if (!backdrop || !input) return;
+    backdrop.hidden = false;
+    input.value = '';
+    render('');
+    requestAnimationFrame(() => input.focus());
+  }
+
+  function closePalette() {
+    if (!backdrop) return;
+    backdrop.hidden = true;
+  }
+
+  // Global triggers
+  document.addEventListener('click', (e) => {
+    const trigger = (e.target as HTMLElement | null)?.closest('[data-open-search]');
+    if (trigger) {
+      e.preventDefault();
+      openPalette();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (backdrop?.hidden) openPalette();
+      else closePalette();
+      return;
+    }
+    if (!backdrop || backdrop.hidden) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closePalette();
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (currentMatches.length) {
+        activeIdx = (activeIdx + 1) % currentMatches.length;
+        updateActiveRow();
+      }
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (currentMatches.length) {
+        activeIdx = (activeIdx - 1 + currentMatches.length) % currentMatches.length;
+        updateActiveRow();
+      }
+    } else if (e.key === 'Enter' && currentMatches[activeIdx]) {
+      e.preventDefault();
+      const target = currentMatches[activeIdx];
+      if (target.kind === 'person' && typeof (window as any).__openPersonDrawer === 'function') {
+        closePalette();
+        (window as any).__openPersonDrawer(target.id);
+      } else {
+        window.location.href = target.href;
+      }
+    }
+  });
+
+  input?.addEventListener('input', () => render(input.value));
+  closeBtn?.addEventListener('click', closePalette);
+  backdrop?.addEventListener('click', (e) => {
+    if (e.target === backdrop) closePalette();
+  });
+</script>
+
+<style>
+  .search-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: min(14vh, 110px) 16px 24px;
+    background: rgba(35, 32, 29, 0.28);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+
+  .search-backdrop[hidden] {
+    display: none;
+  }
+
+  .search-dialog {
+    width: 100%;
+    max-width: 580px;
+    background: var(--bg-surface-solid);
+    border-radius: 20px;
+    box-shadow: var(--shadow-modal);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    max-height: 76dvh;
+  }
+
+  .search-input-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 18px;
+    border-bottom: 1px solid var(--hairline);
+    color: var(--ink-muted);
+  }
+
+  .search-input-row input {
+    flex: 1;
+    border: none;
+    background: none;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    color: var(--ink);
+    outline: none;
+  }
+
+  .search-input-row input::placeholder {
+    color: var(--ink-muted);
+  }
+
+  .kbd-btn {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--hairline);
+    color: var(--ink-muted);
+    background: var(--bg-canvas);
+  }
+
+  .search-results {
+    overflow-y: auto;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  :global(.search-row) {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    transition: background-color 120ms ease;
+  }
+
+  :global(.search-row:hover),
+  :global(.search-row.is-active) {
+    background: var(--bg-pill-hover);
+  }
+
+  :global(.search-row-body) {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  :global(.search-row-title) {
+    font-family: var(--font-serif);
+    font-size: 16px;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  :global(.search-row-sub) {
+    font-size: 12px;
+    color: var(--ink-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  :global(.search-row-meta) {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--ink-muted);
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--hairline);
+    flex-shrink: 0;
+  }
+
+  :global(.search-empty) {
+    padding: 28px 16px;
+    text-align: center;
+    font-size: 14px;
+    color: var(--ink-secondary);
+  }
+
+  .search-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 18px;
+    border-top: 1px solid var(--hairline);
+    font-size: 12px;
+    color: var(--ink-muted);
+    background: #faf8f2;
+  }
+
+  .search-count {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 640px) {
+    .search-backdrop {
+      padding: 12px;
+      align-items: flex-start;
+    }
+    .search-footer span:first-child {
+      display: none;
+    }
+  }
+</style>

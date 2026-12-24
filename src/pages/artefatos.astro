@@ -1,0 +1,221 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { loadVault, CONFIDENCE_LABELS } from '../lib/vault';
+
+const vault = loadVault();
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const categories = [...new Set(vault.sources.map((s) => s.category))];
+---
+
+<BaseLayout title="Artefatos — Arquivo da Família" active="artefatos">
+  <main class="editorial-shell">
+    <header class="editorial-header">
+      <div>
+        <a href={`${base}/`} class="editorial-brand">Arquivo da família</a>
+        <span class="editorial-kicker">Fontes & Documentos</span>
+      </div>
+      <button type="button" class="pill pill-subtle search-mini" data-open-search aria-label="Buscar">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+        <span class="search-mini-text">Buscar</span>
+      </button>
+    </header>
+
+    <h1 class="editorial-title">Artefatos &amp; fontes</h1>
+    <p class="editorial-lead">
+      Cada afirmação da árvore se apoia em um registro verificável — de certidões civis e consultas ao TJ-PI
+      até perfis no FamilySearch, memória comercial e relatos orais da família.
+    </p>
+
+    <div class="filter-row" role="group" aria-label="Filtrar por categoria">
+      <button type="button" class="filter-chip active" data-filter="all">Todas ({vault.sources.length})</button>
+      {categories.map((cat) => (
+        <button type="button" class="filter-chip" data-filter={cat}>{cat}</button>
+      ))}
+    </div>
+
+    <div class="artifact-list" id="artifact-list">
+      {vault.sources.map((source) => (
+        <article class="artifact-item" id={source.id} data-category={source.category}>
+          <div class="artifact-meta-col">
+            <span class="artifact-date mono">{source.date}</span>
+            <span class="artifact-cat">{source.category}</span>
+            <span class={`badge-confidence ${source.confidence}`}>
+              {CONFIDENCE_LABELS[source.confidence]}
+            </span>
+          </div>
+
+          <div class="artifact-body">
+            <h2 class="artifact-title">{source.title}</h2>
+            <p class="artifact-repo">
+              {source.repository} · <span class="mono">{source.reference}</span>
+              {source.url && (
+                <>
+                  {' '}·{' '}
+                  <a href={source.url} target="_blank" rel="noopener noreferrer" class="ext-link">
+                    Abrir no FamilySearch ↗
+                  </a>
+                </>
+              )}
+            </p>
+            <p class="artifact-summary">{source.summary}</p>
+            {source.notes && <p class="artifact-note">{source.notes}</p>}
+
+            {source.people.length > 0 && (
+              <div class="artifact-people">
+                <span class="artifact-people-label">Substancia:</span>
+                {source.people.map((pid) => {
+                  const person = vault.peopleById[pid];
+                  if (!person) return null;
+                  return (
+                    <a class="person-inline-link" href={`${base}/?person=${encodeURIComponent(person.id)}`}>
+                      <i class={`branch-dot ${person.branch}`} />
+                      {person.shortName}
+                    </a>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </article>
+      ))}
+    </div>
+  </main>
+
+  <script>
+    const chips = document.querySelectorAll<HTMLButtonElement>('[data-filter]');
+    const items = document.querySelectorAll<HTMLElement>('.artifact-item');
+
+    chips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const filter = chip.dataset.filter || 'all';
+        chips.forEach((c) => c.classList.toggle('active', c === chip));
+        items.forEach((item) => {
+          item.hidden = filter !== 'all' && item.dataset.category !== filter;
+        });
+      });
+    });
+  </script>
+</BaseLayout>
+
+<style>
+  .search-mini {
+    padding: 8px 14px;
+    color: var(--ink-secondary);
+  }
+  .artifact-list {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--hairline);
+  }
+  .artifact-item {
+    display: grid;
+    grid-template-columns: 185px 1fr;
+    gap: 28px;
+    padding: 28px 0;
+    border-bottom: 1px solid var(--hairline);
+    scroll-margin-top: 32px;
+  }
+  .artifact-item[hidden] {
+    display: none;
+  }
+  .artifact-meta-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .artifact-date {
+    font-size: 12px;
+    color: var(--ink-secondary);
+  }
+  .artifact-cat {
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+  .artifact-title {
+    font-family: var(--font-serif);
+    font-size: 24px;
+    font-weight: 400;
+    letter-spacing: -0.015em;
+    margin: 0 0 6px;
+    line-height: 1.2;
+  }
+  .artifact-repo {
+    font-size: 13px;
+    color: var(--ink-muted);
+    margin: 0 0 12px;
+    line-height: 1.45;
+  }
+  .ext-link {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .artifact-summary {
+    font-size: 15px;
+    line-height: 1.62;
+    color: var(--ink);
+    margin: 0 0 8px;
+    max-width: 68ch;
+  }
+  .artifact-note {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 14.5px;
+    line-height: 1.5;
+    color: var(--ink-secondary);
+    margin: 0 0 14px;
+  }
+  .artifact-people {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .artifact-people-label {
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-muted);
+    margin-right: 4px;
+  }
+  .person-inline-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--hairline);
+    background: var(--bg-surface-solid);
+    color: var(--ink-secondary);
+    transition: all 140ms ease;
+  }
+  .person-inline-link:hover {
+    color: var(--ink);
+    border-color: var(--hairline-strong);
+  }
+  @media (max-width: 680px) {
+    .search-mini-text {
+      display: none;
+    }
+    .search-mini {
+      padding: 9px;
+    }
+    .artifact-item {
+      grid-template-columns: 1fr;
+      gap: 12px;
+      padding: 22px 0;
+    }
+    .artifact-meta-col {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+  }
+</style>

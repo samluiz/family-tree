@@ -1,0 +1,435 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { loadVault, BRANCH_META, CONFIDENCE_LABELS } from '../lib/vault';
+
+const vault = loadVault();
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+const genSummary = [1, 2, 3, 4, 5].map((g) => {
+  const totalSlots = Math.pow(2, g - 1);
+  const directPeople = vault.people.filter((p) => p.ahnentafel && p.generation === g);
+  return {
+    gen: g,
+    label: ['', 'Raiz (G1)', 'Pais (G2)', 'Avós (G3)', 'Bisavós (G4)', 'Trisavós (G5)'][g],
+    totalSlots,
+    found: directPeople.length,
+    provado: directPeople.filter((p) => p.confidence === 'provado').length,
+    provavel: directPeople.filter((p) => p.confidence === 'provavel').length,
+    possivel: directPeople.filter((p) => p.confidence === 'possivel').length,
+    pct: Math.round((directPeople.length / totalSlots) * 100),
+  };
+});
+
+const branches = (['borges-leal', 'cardoso-rocha', 'rego', 'brito'] as const).map((key) => {
+  const members = vault.people.filter((p) => p.branch === key);
+  const questions = vault.openQuestions.filter((q) => q.branch === key);
+  return {
+    key,
+    ...BRANCH_META[key],
+    membersCount: members.length,
+    questionsCount: questions.length,
+  };
+});
+
+// Shareable WhatsApp text
+const shareText = [
+  '🌳 *Arquivo da Família — Você conhece essa história?*',
+  '',
+  'Estamos montando a árvore genealógica da família e procuramos pistas sobre:',
+  ...vault.openQuestions.slice(0, 5).map((q, i) => `${i + 1}. ${q.title}`),
+  '',
+  'Veja a árvore completa e envie qualquer lembrança ou foto antiga:',
+  'https://samluiz.github.io/family-tree/resumo',
+].join('\n');
+---
+
+<BaseLayout title="Resumo — Arquivo da Família" active="resumo">
+  <main class="editorial-shell">
+    <header class="editorial-header">
+      <div>
+        <a href={`${base}/`} class="editorial-brand">Arquivo da família</a>
+        <span class="editorial-kicker">Panorama &amp; Pistas Abertas</span>
+      </div>
+      <button type="button" class="pill pill-subtle search-mini" data-open-search aria-label="Buscar">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+        <span class="search-mini-text">Buscar</span>
+      </button>
+    </header>
+
+    <h1 class="editorial-title">Resumo do arquivo</h1>
+    <p class="editorial-lead">
+      Um retrato calmo e honesto do que já está provado, do que temos como pista provável e do que
+      ainda falta descobrir junto à família.
+    </p>
+
+    <!-- Editorial KPI strip (hairline typography, no loud dashboard boxes) -->
+    <section class="stats-strip" aria-label="Estatísticas do arquivo">
+      <div class="stat-item">
+        <span class="stat-num">{vault.stats.totalPeople}</span>
+        <span class="stat-label">Pessoas registradas</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-num">{vault.stats.provado}</span>
+        <span class="stat-label">Provadas por documento</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-num">{vault.stats.sourcesCount}</span>
+        <span class="stat-label">Fontes catalogadas</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-num">{vault.stats.openQuestionsCount}</span>
+        <span class="stat-label">Perguntas em aberto</span>
+      </div>
+    </section>
+
+    <!-- Progress by generation -->
+    <section class="section-rule">
+      <h2 class="section-heading">Cobertura por geração</h2>
+      <p class="section-sub">Ancestrais diretos preenchidos em relação ao total teórico de cada anel do leque.</p>
+
+      <div class="gen-bars">
+        {genSummary.map((row) => (
+          <div class="gen-bar-row">
+            <div class="gen-bar-label">{row.label}</div>
+            <div class="gen-track" aria-hidden="true">
+              <div class="gen-fill" style={`width:${Math.max(row.pct, row.found ? 4 : 0)}%`}></div>
+            </div>
+            <div class="gen-bar-val mono">
+              {row.found}/{row.totalSlots} ({row.pct}%)
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- 4 Branch summaries -->
+    <section class="section-rule">
+      <h2 class="section-heading">Os quatro ramos</h2>
+      <p class="section-sub">Cada avô inaugura uma cor própria no leque genealógico.</p>
+
+      <div class="branches-grid">
+        {branches.map((b) => (
+          <div class="branch-row">
+            <div class="branch-row-head">
+              <span class="branch-swatch" style={`background:${b.solid};border-color:${b.border}`}></span>
+              <div>
+                <strong>{b.label}</strong>
+                <span>{b.role}</span>
+              </div>
+            </div>
+            <div class="branch-row-meta mono">
+              {b.membersCount} pessoas · {b.questionsCount} perguntas
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- Shareable WhatsApp / family help section -->
+    <section class="section-rule share-section" id="voce-conhece">
+      <div class="share-head">
+        <div>
+          <h2 class="section-heading">Você conhece essa história?</h2>
+          <p class="section-sub" style="margin-bottom:0">
+            Envie esta lista para o grupo da família — uma lembrança, apelido ou foto antiga pode destravar uma geração inteira.
+          </p>
+        </div>
+        <button type="button" id="copy-share-btn" class="pill pill-dark share-btn" data-share-text={shareText}>
+          Copiar para WhatsApp
+        </button>
+      </div>
+
+      <div class="questions-list">
+        {vault.openQuestions.map((q) => (
+          <article class="question-item">
+            <div class="question-top">
+              <span class={`badge-confidence ${q.priority === 'alta' ? 'possivel' : q.priority === 'media' ? 'provavel' : 'desconhecido'}`}>
+                Prioridade {q.priority}
+              </span>
+              <span class="question-branch">
+                <i class={`branch-dot ${q.branch}`} />
+                {q.branch === 'root' ? 'Geral' : BRANCH_META[q.branch].label}
+              </span>
+            </div>
+            <h3 class="question-title">{q.title}</h3>
+            <p class="question-prompt">{q.prompt}</p>
+            {q.places.length > 0 && (
+              <div class="question-places">Cidades: {q.places.join(' · ')}</div>
+            )}
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <!-- Unresolved leads -->
+    <section class="section-rule">
+      <h2 class="section-heading">Pessoas e troncos ainda não conectados</h2>
+      <p class="section-sub">Nomes preservados no arquivo enquanto aguardam confirmação documental.</p>
+
+      <div class="leads-list">
+        {vault.unresolvedPersons.map((u) => (
+          <article class="lead-item" id={u.id}>
+            <div class="lead-head">
+              <h3 class="lead-name">{u.name}</h3>
+              <span class="badge-confidence possivel">{CONFIDENCE_LABELS[u.confidence]}</span>
+            </div>
+            <div class="lead-meta">
+              <i class={`branch-dot ${u.branch}`} />
+              <span>{u.branch === 'root' ? 'Geral' : BRANCH_META[u.branch].label}</span>
+              <span>· {u.estimatedGeneration}</span>
+              <span>· {u.place}</span>
+            </div>
+            <p class="lead-summary">{u.summary}</p>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <footer class="privacy-note-footer">
+      <strong>Privacidade &amp; transparência:</strong> Na edição pública (<code>PRIVATE_BUILD !== 'true'</code>),
+      datas exatas de nascimento de pessoas vivas são automaticamente removidas do build e nunca são commitadas neste repositório.
+    </footer>
+  </main>
+
+  <script>
+    const btn = document.getElementById('copy-share-btn') as HTMLButtonElement | null;
+    btn?.addEventListener('click', async () => {
+      const text = btn.dataset.shareText || '';
+      try {
+        await navigator.clipboard.writeText(text);
+        const orig = btn.textContent;
+        btn.textContent = 'Texto copiado ✓';
+        setTimeout(() => (btn.textContent = orig), 2200);
+      } catch {
+        prompt('Copie o texto abaixo para compartilhar:', text);
+      }
+    });
+  </script>
+</BaseLayout>
+
+<style>
+  .search-mini {
+    padding: 8px 14px;
+    color: var(--ink-secondary);
+  }
+  .stats-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+    padding: 24px 0;
+    border-top: 1px solid var(--hairline);
+    border-bottom: 1px solid var(--hairline);
+  }
+  .stat-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .stat-num {
+    font-family: var(--font-serif);
+    font-size: 38px;
+    line-height: 1;
+    color: var(--ink);
+  }
+  .stat-label {
+    font-size: 12.5px;
+    color: var(--ink-secondary);
+  }
+  .gen-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .gen-bar-row {
+    display: grid;
+    grid-template-columns: 128px 1fr 100px;
+    gap: 14px;
+    align-items: center;
+  }
+  .gen-bar-label {
+    font-size: 13.5px;
+    color: var(--ink);
+  }
+  .gen-track {
+    height: 8px;
+    border-radius: 999px;
+    background: #e9e4d8;
+    overflow: hidden;
+  }
+  .gen-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--ink);
+  }
+  .gen-bar-val {
+    font-size: 12px;
+    color: var(--ink-secondary);
+    text-align: right;
+  }
+  .branches-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+  }
+  .branch-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 18px;
+    border-radius: 16px;
+    background: var(--bg-surface-solid);
+    border: 1px solid var(--hairline);
+  }
+  .branch-row-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .branch-swatch {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    border: 1px solid;
+    flex-shrink: 0;
+  }
+  .branch-row-head strong {
+    display: block;
+    font-family: var(--font-serif);
+    font-size: 19px;
+    font-weight: 400;
+    line-height: 1.1;
+  }
+  .branch-row-head span {
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+  .branch-row-meta {
+    font-size: 11.5px;
+    color: var(--ink-secondary);
+    text-align: right;
+  }
+  .share-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 24px;
+  }
+  .share-btn {
+    padding: 10px 18px;
+    flex-shrink: 0;
+  }
+  .questions-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .question-item {
+    padding: 18px 20px;
+    border-radius: 16px;
+    border: 1px dashed rgba(35, 32, 29, 0.22);
+    background: var(--bg-surface-solid);
+  }
+  .question-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .question-branch {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: var(--ink-secondary);
+  }
+  .question-title {
+    font-family: var(--font-serif);
+    font-size: 21px;
+    font-weight: 400;
+    margin: 0 0 6px;
+    line-height: 1.25;
+  }
+  .question-prompt {
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: var(--ink-secondary);
+    margin: 0 0 8px;
+  }
+  .question-places {
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+  .leads-list {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--hairline);
+  }
+  .lead-item {
+    padding: 20px 0;
+    border-bottom: 1px solid var(--hairline);
+    scroll-margin-top: 28px;
+  }
+  .lead-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 6px;
+  }
+  .lead-name {
+    font-family: var(--font-serif);
+    font-size: 22px;
+    font-weight: 400;
+    margin: 0;
+  }
+  .lead-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    color: var(--ink-muted);
+    margin-bottom: 8px;
+  }
+  .lead-summary {
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: var(--ink-secondary);
+    margin: 0;
+  }
+  .privacy-note-footer {
+    margin-top: 48px;
+    padding-top: 20px;
+    border-top: 1px solid var(--hairline);
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: var(--ink-muted);
+  }
+  @media (max-width: 720px) {
+    .search-mini-text {
+      display: none;
+    }
+    .search-mini {
+      padding: 9px;
+    }
+    .stats-strip {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .branches-grid {
+      grid-template-columns: 1fr;
+    }
+    .share-head {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .gen-bar-row {
+      grid-template-columns: 100px 1fr 78px;
+      gap: 10px;
+    }
+  }
+</style>

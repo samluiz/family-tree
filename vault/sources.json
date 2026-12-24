@@ -1,0 +1,111 @@
+[
+  {
+    "id": "certidao-nascimento-samuel",
+    "title": "Certidão de Nascimento — Samuel Luiz Rêgo Leal",
+    "category": "Registro Civil",
+    "repository": "Cartório de Registro Civil (Teresina/PI)",
+    "date": "Registro contemporâneo",
+    "confidence": "provado",
+    "reference": "Folha/Livro mantidos em arquivo familiar privado",
+    "summary": "Documento primário que comprova a filiação de Samuel (G1), pais (G2) e os quatro avós (G3): Luiz Borges Leal, Maria do Livramento Cardoso Rocha Leal, José Luiz do Rêgo e Carmina de Maria Brito Rêgo.",
+    "notes": "Por privacidade, dados cartorários completos e data exata de nascimento não são publicados.",
+    "people": [
+      "samuel-luiz-rego-leal",
+      "aristoteles-luiz-da-rocha-leal",
+      "monica-brito-do-rego-leal",
+      "luiz-borges-leal",
+      "maria-do-livramento-cardoso-rocha-leal",
+      "jose-luiz-do-rego",
+      "carmina-de-maria-brito-rego"
+    ],
+    "places": ["Teresina"]
+  },
+  {
+    "id": "registro-tjpi-paterno",
+    "title": "Registros Públicos TJ-PI — Núcleo Borges Leal / Cardoso Rocha",
+    "category": "Documento Judicial",
+    "repository": "Tribunal de Justiça do Estado do Piauí (TJ-PI)",
+    "date": "Consulta pública",
+    "confidence": "provado",
+    "reference": "TJ-PI · Teresina/PI",
+    "summary": "Corrobora a presença documental de Luiz Borges Leal, Maria do Livramento Cardoso Rocha Leal, Aristóteles Luiz da Rocha Leal e Aislan Luiz da Rocha Leal em Teresina/PI.",
+    "notes": "Próximo passo: solicitar certidões de inteiro teor para identificar os pais dos avós paternos.",
+    "people": [
+      "aristoteles-luiz-da-rocha-leal",
+      "aislan-luiz-da-rocha-leal",
+      "luiz-borges-leal",
+      "maria-do-livramento-cardoso-rocha-leal"
+    ],
+    "places": ["Teresina"]
+  },
+  {
+    "id": "lian-boutique-1979",
+    "title": "Registro histórico — Antiga Lian Boutique (1979)",
+    "category": "Memória & Comércio",
+    "repository": "Referência documental / Junta Comercial (a consultar)",
+    "date": "1979",
+    "confidence": "provado",
+    "reference": "Teresina/PI · 1979",
+    "summary": "Associa Maria do Livramento Cardoso Rocha Leal à antiga Lian Boutique em Teresina/PI no ano de 1979. Um marco valioso para rastrear sócios, endereços históricos e registros da JUCEPI.",
+    "notes": "Sugestão de pesquisa: consultar ficha cadastral antiga na JUCEPI e edições do Diário Oficial do Piauí de 1979.",
+    "people": ["maria-do-livramento-cardoso-rocha-leal"],
+    "places": ["Teresina"]
+  },
+  {
+    "id": "familysearch-grqv-7wp",
+    "title": "FamilySearch — Perfil GRQV-7WP (Maria do Carmo Oliveira Rêgo)",
+    "category": "Base Genealógica",
+    "repository": "FamilySearch.org",
+    "date": "1915–1998",
+    "confidence": "provavel",
+    "reference": "GRQV-7WP",
+    "url": "https://www.familysearch.org/tree/person/details/GRQV-7WP",
+    "summary": "Registra Maria do Carmo Oliveira Rêgo (nasc. 08/06/1915 em União/PI; falec. 11/11/1998 em Teresina/PI) e aponta um cônjuge com datas aproximadas ~1918–2007 (nome ainda a confirmar).",
+    "notes": "Ponte principal entre a 3ª geração (José Luiz do Rêgo) e a 4ª/5ª geração do ramo Rêgo.",
+    "people": [
+      "jose-luiz-do-rego",
+      "pai-jose-luiz-do-rego",
+      "maria-do-carmo-oliveira-rego",
+      "joaquim-de-oliveira-costa"
+    ],
+    "places": ["União", "Teresina"]
+  },
+  {
+    "id": "familysearch-lyvm-mcv",
+    "title": "FamilySearch — Perfil LYVM-MCV (Maria Angélica do Rêgo & Joaquim)",
+    "category": "Base Genealógica",
+    "repository": "FamilySearch.org",
+    "date": "1857–1963",
+    "confidence": "provavel",
+    "reference": "LYVM-MCV · 7 fontes anexadas",
+    "url": "https://www.familysearch.org/tree/person/details/LYVM-MCV",
+    "summary": "Reúne 7 fontes anexadas para Maria Angélica do Rêgo (13/10/1876 – 12/11/1963) e Joaquim de Oliveira Costa (~1857), listando também os filhos Protásio e Raimundo de Oliveira Costa (1909).",
+    "notes": "Alta prioridade de revisão: abrir e transcrever cada uma das 7 fontes anexadas.",
+    "people": [
+      "maria-do-carmo-oliveira-rego",
+      "joaquim-de-oliveira-costa",
+      "maria-angelica-do-rego",
+      "protasio-de-oliveira-costa",
+      "raimundo-de-oliveira-costa"
+    ],
+    "places": ["União", "Teresina"]
+  },
+  {
+    "id": "relato-oral-materno",
+    "title": "Relatos Orais — Núcleo Materno (Rêgo & Brito)",
+    "category": "História Oral",
+    "repository": "Memória familiar",
+    "date": "2025",
+    "confidence": "provavel",
+    "reference": "Entrevistas informais",
+    "summary": "Confirma o apelido 'Carminha' de Carmina de Maria Brito Rêgo, a fraternidade entre José Luiz do Rêgo e Joaquim de Oliveira Rego, e preserva a pista de 'Dieta (Diêta)', bisavó de Mônica.",
+    "notes": "Recomendação: gravar relato curto com familiares mais velhos sobre 'Dieta' e os parentes de Parnaíba.",
+    "people": [
+      "monica-brito-do-rego-leal",
+      "jose-luiz-do-rego",
+      "carmina-de-maria-brito-rego",
+      "joaquim-de-oliveira-rego"
+    ],
+    "places": ["Teresina", "Parnaíba"]
+  }
+]

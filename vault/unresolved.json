@@ -1,0 +1,105 @@
+{
+  "openQuestions": [
+    {
+      "id": "pais-luiz-borges-leal",
+      "priority": "alta",
+      "branch": "borges-leal",
+      "title": "Quem eram os pais de Luiz Borges Leal?",
+      "prompt": "Alguém da família lembra os nomes dos pais, irmãos ou cidade natal de Luiz Borges Leal? Há ligação direta com o tronco histórico Borges Leal Castello Branco de Campo Maior ou famílias de Picos?",
+      "places": ["Teresina", "Campo Maior", "Picos"],
+      "relatedPeople": ["luiz-borges-leal", "aristoteles-luiz-da-rocha-leal"]
+    },
+    {
+      "id": "pais-maria-do-livramento",
+      "priority": "alta",
+      "branch": "cardoso-rocha",
+      "title": "Quem eram os pais de Maria do Livramento Cardoso Rocha Leal?",
+      "prompt": "Procuramos os nomes dos pais e avós de Maria do Livramento (dona da antiga Lian Boutique em 1979, em Teresina). Fotos antigas, cartões ou histórias da loja também ajudam muito!",
+      "places": ["Teresina"],
+      "relatedPeople": ["maria-do-livramento-cardoso-rocha-leal", "aristoteles-luiz-da-rocha-leal"]
+    },
+    {
+      "id": "pai-jose-luiz-nome",
+      "priority": "alta",
+      "branch": "rego",
+      "title": "Qual o nome completo do pai de José Luiz do Rêgo?",
+      "prompt": "Na pista do FamilySearch (GRQV-7WP), o pai de José Luiz do Rêgo e marido de Maria do Carmo Oliveira Rêgo aparece com datas aproximadas (~1918–2007), mas sem nome confirmado.",
+      "places": ["União", "Teresina"],
+      "relatedPeople": ["jose-luiz-do-rego", "pai-jose-luiz-do-rego", "maria-do-carmo-oliveira-rego"]
+    },
+    {
+      "id": "dieta-origem",
+      "priority": "alta",
+      "branch": "brito",
+      "title": "Quem foi 'Dieta' (ou Diêta)?",
+      "prompt": "Sabemos que era bisavó da Mônica (tataravó do Samuel). Ela era do lado da avó Carminha (Brito) ou do avô José Luiz (Rêgo)? Alguém sabe o nome civil completo e em que cidade morava?",
+      "places": ["Teresina", "Parnaíba", "União"],
+      "relatedPeople": ["monica-brito-do-rego-leal", "carmina-de-maria-brito-rego", "jose-luiz-do-rego"]
+    },
+    {
+      "id": "pais-carminha",
+      "priority": "media",
+      "branch": "brito",
+      "title": "Quem eram os pais de Carmina de Maria Brito Rêgo ('Carminha')?",
+      "prompt": "Buscamos a filiação completa, datas e cidade de origem de Carmina de Maria Brito Rêgo, além de nomes de irmãos e tios.",
+      "places": ["Teresina", "Parnaíba"],
+      "relatedPeople": ["carmina-de-maria-brito-rego"]
+    },
+    {
+      "id": "brito-do-rego-parnaiba",
+      "priority": "media",
+      "branch": "brito",
+      "title": "Parentesco dos Brito do Rêgo em Parnaíba/PI",
+      "prompt": "Existem registros recentes ligando Marise Brito do Rego e Antonio Dailson Brito do Rego a Parnaíba. Alguém sabe se são primos ou tios próximos do nosso ramo materno?",
+      "places": ["Parnaíba"],
+      "relatedPeople": ["carmina-de-maria-brito-rego", "monica-brito-do-rego-leal"]
+    },
+    {
+      "id": "validar-fontes-lyvm-mcv",
+      "priority": "baixa",
+      "branch": "rego",
+      "title": "Revisar as 7 fontes anexadas em LYVM-MCV",
+      "prompt": "O perfil de Maria Angélica do Rêgo (1876–1963) e Joaquim de Oliveira Costa (~1857) no FamilySearch tem 7 fontes anexadas que ainda precisam ser conferidas uma a uma.",
+      "places": ["União", "Teresina"],
+      "relatedPeople": ["maria-angelica-do-rego", "joaquim-de-oliveira-costa", "protasio-de-oliveira-costa", "raimundo-de-oliveira-costa"]
+    }
+  ],
+  "unresolvedPersons": [
+    {
+      "id": "lead-dieta",
+      "name": "Dieta (Diêta)",
+      "branch": "brito",
+      "confidence": "possivel",
+      "estimatedGeneration": "G5 (bisavó da mãe)",
+      "place": "Piauí (cidade a confirmar)",
+      "summary": "Lembrada pela história oral como bisavó de Mônica. Falta confirmar se pertence ao ramo Brito (avó Carminha) ou Rêgo (avô José Luiz), além do nome civil completo."
+    },
+    {
+      "id": "lead-marise-brito",
+      "name": "Marise Brito do Rego",
+      "branch": "brito",
+      "confidence": "possivel",
+      "estimatedGeneration": "Contemporânea (parentesco a confirmar)",
+      "place": "Parnaíba, Piauí",
+      "summary": "Pista nominal e geográfica em Parnaíba/PI com combinação idêntica de sobrenomes (Brito do Rego)."
+    },
+    {
+      "id": "lead-antonio-dailson-brito",
+      "name": "Antonio Dailson Brito do Rego",
+      "branch": "brito",
+      "confidence": "possivel",
+      "estimatedGeneration": "Contemporâneo (parentesco a confirmar)",
+      "place": "Parnaíba, Piauí",
+      "summary": "Pista nominal e geográfica em Parnaíba/PI associada ao mesmo núcleo Brito do Rego."
+    },
+    {
+      "id": "lead-borges-leal-castello-branco",
+      "name": "Tronco Borges Leal Castello Branco",
+      "branch": "borges-leal",
+      "confidence": "possivel",
+      "estimatedGeneration": "Tronco histórico",
+      "place": "Campo Maior & Picos, Piauí",
+      "summary": "Família histórica piauiense com documentação conhecida em Campo Maior e Picos. Falta comprovar a ponte documental com Luiz Borges Leal (#4)."
+    }
+  ]
+}

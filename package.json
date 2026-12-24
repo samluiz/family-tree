@@ -1,0 +1,28 @@
+{
+  "name": "family-tree",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "build:private": "PRIVATE_BUILD=true astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "privacy-check": "node scripts/verify-privacy.mjs"
+  },
+  "dependencies": {
+    "astro": "^5.13.0",
+    "d3-selection": "^3.0.0",
+    "d3-zoom": "^3.0.0",
+    "gray-matter": "^4.0.3",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "@types/d3-selection": "^3.0.11",
+    "@types/d3-zoom": "^3.0.8",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.8.0"
+  }
+}

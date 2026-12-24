@@ -1,0 +1,845 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import {
+  loadVault,
+  BRANCH_META,
+  CONFIDENCE_LABELS,
+  GENERATION_LABELS,
+  getBranchForPosition,
+  getRelationshipLabel,
+  formatShortDate,
+} from '../lib/vault';
+
+const vault = loadVault();
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+const chartPayload = {
+  base,
+  privateBuild: vault.privateBuild,
+  branchMeta: BRANCH_META,
+  confidenceLabels: CONFIDENCE_LABELS,
+  generationLabels: GENERATION_LABELS,
+  people: vault.people.map((p) => ({
+    ...p,
+    relationFull: p.ahnentafel ? getRelationshipLabel(p.ahnentafel) : p.relationLabel ?? 'Colateral',
+    birthFormatted: p.privacyMasked ? 'Protegido (pessoa viva)' : formatShortDate(p.birthDate, p.birthYear),
+    deathFormatted: p.privacyMasked ? '' : formatShortDate(p.deathDate, p.deathYear),
+    branchLabel: p.branch === 'root' ? 'Raiz' : BRANCH_META[p.branch].label,
+  })),
+  sourcesById: Object.fromEntries(vault.sources.map((s) => [s.id, s])),
+  questionsById: Object.fromEntries(vault.openQuestions.map((q) => [q.id, q])),
+  positionsMeta: Object.fromEntries(
+    Array.from({ length: 255 }, (_, i) => i + 1).map((ahn) => [
+      ahn,
+      {
+        branch: getBranchForPosition(ahn),
+        relation: getRelationshipLabel(ahn),
+        generation: Math.floor(Math.log2(ahn)) + 1,
+      },
+    ])
+  ),
+};
+---
+
+<BaseLayout title="Arquivo da Família — Árvore em Leque" active="arvore" isTreePage>
+  <main class="tree-stage">
+    <!-- Full-bleed interactive SVG fan chart -->
+    <div id="fan-chart-wrap" class="fan-chart-wrap" aria-label="Árvore genealógica em leque interativa">
+      <svg id="fan-chart-svg" role="img" aria-label="Leque genealógico de Samuel Luiz Rêgo Leal"></svg>
+    </div>
+
+    <!-- Top-left title + floating controls + minimal vertical legend -->
+    <header class="hud-top-left">
+      <h1 class="site-title">Arquivo da família</h1>
+
+      <div class="hud-controls" id="hud-controls">
+        <div class="pill stepper-pill" role="group" aria-label="Gerações visíveis">
+          <button type="button" id="gen-dec" class="icon-step" aria-label="Diminuir gerações">−</button>
+          <span id="gen-label" class="gen-label">5 gerações</span>
+          <button type="button" id="gen-inc" class="icon-step" aria-label="Aumentar gerações">+</button>
+          <span class="stepper-divider" aria-hidden="true"></span>
+          <button type="button" id="gen-all" class="gen-all-btn">Todas</button>
+        </div>
+
+        <button
+          type="button"
+          id="toggle-clues"
+          class="pill pill-dark clues-btn"
+          aria-pressed="true"
+        >
+          Ocultar pistas
+        </button>
+
+        <button
+          type="button"
+          id="mobile-controls-toggle"
+          class="pill mobile-filter-btn"
+          aria-expanded="false"
+          aria-controls="hud-collapsible"
+        >
+          <span id="mobile-gen-badge">5 ger.</span>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="hud-collapsible" id="hud-collapsible">
+        <ul class="legend-list" aria-label="Legenda de certeza documental">
+          <li>
+            <span class="swatch swatch-provado"></span>
+            <span>Provado</span>
+          </li>
+          <li>
+            <span class="swatch swatch-provavel"></span>
+            <span>Provável</span>
+          </li>
+          <li>
+            <span class="swatch swatch-possivel"></span>
+            <span>Possível (pista)</span>
+          </li>
+          <li>
+            <span class="swatch swatch-desconhecido"></span>
+            <span>Falta descobrir</span>
+          </li>
+        </ul>
+
+        <div class="branch-legend" aria-label="Ramos da família">
+          <span><i class="branch-dot borges-leal"></i>Borges Leal</span>
+          <span><i class="branch-dot cardoso-rocha"></i>Cardoso Rocha</span>
+          <span><i class="branch-dot rego"></i>Rêgo</span>
+          <span><i class="branch-dot brito"></i>Brito</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Top-right floating search pill -->
+    <div class="hud-top-right">
+      <button type="button" class="pill pill-subtle search-trigger" data-open-search aria-label="Buscar na árvore (Ctrl K)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+        <span class="search-trigger-label">Buscar</span>
+        <kbd class="search-kbd">Ctrl K</kbd>
+      </button>
+    </div>
+
+    <!-- Bottom-right floating zoom controls -->
+    <div class="hud-bottom-right">
+      <div class="pill zoom-pill" role="group" aria-label="Controles de zoom">
+        <button type="button" id="zoom-out" class="zoom-btn" aria-label="Afastar">−</button>
+        <button type="button" id="zoom-in" class="zoom-btn" aria-label="Aproximar">+</button>
+        <span class="stepper-divider" aria-hidden="true"></span>
+        <button type="button" id="zoom-fit" class="zoom-text-btn" aria-label="Ajustar tudo na tela">Tudo</button>
+        <button type="button" id="zoom-fullscreen" class="zoom-btn zoom-fs-btn" aria-label="Tela cheia" title="Tela cheia">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Subtle hint on mobile/first load -->
+    <div class="chart-hint" id="chart-hint">Arraste para mover · clique em um nome para abrir detalhes</div>
+
+    <!-- Person / Missing-wedge detail drawer (desktop side drawer, mobile bottom sheet) -->
+    <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+    <aside
+      id="person-drawer"
+      class="person-drawer"
+      role="dialog"
+      aria-modal="false"
+      aria-label="Detalhes da pessoa"
+      hidden
+    >
+      <div class="drawer-handle" aria-hidden="true"></div>
+      <div class="drawer-header">
+        <div id="drawer-meta-top" class="drawer-meta-top"></div>
+        <button type="button" id="drawer-close" class="drawer-close" aria-label="Fechar painel">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="drawer-content" class="drawer-content"></div>
+    </aside>
+  </main>
+
+  <script id="vault-chart-data" type="application/json" set:html={JSON.stringify(chartPayload)} />
+  <script>
+    import { initFanChart } from '../scripts/fanchart';
+    initFanChart();
+  </script>
+</BaseLayout>
+
+<style>
+  .tree-stage {
+    position: relative;
+    width: 100vw;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .fan-chart-wrap {
+    position: absolute;
+    inset: 0;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .fan-chart-wrap:active {
+    cursor: grabbing;
+  }
+
+  #fan-chart-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* Top-left HUD */
+  .hud-top-left {
+    position: fixed;
+    top: max(26px, env(safe-area-inset-top, 18px));
+    left: 28px;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    pointer-events: none;
+  }
+
+  .hud-top-left > * {
+    pointer-events: auto;
+  }
+
+  .site-title {
+    font-family: var(--font-serif);
+    font-size: clamp(28px, 3.6vw, 40px);
+    font-weight: 400;
+    letter-spacing: -0.025em;
+    line-height: 1;
+    margin: 0;
+    color: var(--ink);
+  }
+
+  .hud-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .stepper-pill {
+    padding: 4px 6px;
+    gap: 2px;
+  }
+
+  .icon-step {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    color: var(--ink-secondary);
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+
+  .icon-step:hover:not(:disabled) {
+    background: var(--bg-pill-hover);
+    color: var(--ink);
+  }
+
+  .icon-step:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  .gen-label {
+    font-size: 13px;
+    font-weight: 500;
+    padding: 0 6px;
+    min-width: 78px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stepper-divider {
+    width: 1px;
+    height: 16px;
+    background: var(--hairline);
+    margin: 0 4px;
+  }
+
+  .gen-all-btn {
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--ink-secondary);
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+
+  .gen-all-btn:hover,
+  .gen-all-btn.is-active {
+    background: var(--bg-pill-hover);
+    color: var(--ink);
+  }
+
+  .clues-btn {
+    padding: 9px 16px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .clues-btn[aria-pressed='false'] {
+    background: var(--bg-surface);
+    color: var(--ink);
+    box-shadow: var(--shadow-pill);
+  }
+
+  .mobile-filter-btn {
+    display: none;
+    padding: 7px 12px;
+    font-size: 12.5px;
+    gap: 5px;
+  }
+
+  .hud-collapsible {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Minimal vertical legend */
+  .legend-list {
+    list-style: none;
+    margin: 2px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--ink-secondary);
+  }
+
+  .legend-list li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .swatch {
+    width: 13px;
+    height: 13px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+
+  .swatch-provado {
+    background: #c9b594;
+    border: 1px solid #9c7b48;
+  }
+
+  .swatch-provavel {
+    background: #e6dac5;
+    border: 1px solid rgba(156, 123, 72, 0.55);
+  }
+
+  .swatch-possivel {
+    background: repeating-linear-gradient(
+      -45deg,
+      #d6b0ac,
+      #d6b0ac 2.5px,
+      #f5eceb 2.5px,
+      #f5eceb 5.5px
+    );
+    border: 1px solid rgba(149, 100, 95, 0.6);
+  }
+
+  .swatch-desconhecido {
+    background: transparent;
+    border: 1px dashed rgba(35, 32, 29, 0.35);
+  }
+
+  .branch-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    font-size: 11px;
+    color: var(--ink-muted);
+    max-width: 240px;
+    padding-top: 2px;
+  }
+
+  .branch-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  /* Top-right search pill */
+  .hud-top-right {
+    position: fixed;
+    top: max(26px, env(safe-area-inset-top, 18px));
+    right: 28px;
+    z-index: 30;
+  }
+
+  .search-trigger {
+    padding: 9px 12px 9px 14px;
+    gap: 9px;
+    color: var(--ink-secondary);
+  }
+
+  .search-trigger:hover {
+    color: var(--ink);
+  }
+
+  .search-kbd {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--ink-muted);
+    background: rgba(35, 32, 29, 0.05);
+    padding: 2px 6px;
+    border-radius: 5px;
+  }
+
+  /* Bottom-right zoom controls */
+  .hud-bottom-right {
+    position: fixed;
+    right: 28px;
+    bottom: max(24px, env(safe-area-inset-bottom, 16px));
+    z-index: 30;
+  }
+
+  .zoom-pill {
+    padding: 4px 6px;
+    gap: 2px;
+  }
+
+  .zoom-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    color: var(--ink-secondary);
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+
+  .zoom-btn:hover {
+    background: var(--bg-pill-hover);
+    color: var(--ink);
+  }
+
+  .zoom-text-btn {
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--ink-secondary);
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+
+  .zoom-text-btn:hover {
+    background: var(--bg-pill-hover);
+    color: var(--ink);
+  }
+
+  .chart-hint {
+    position: fixed;
+    bottom: 26px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 11.5px;
+    color: var(--ink-muted);
+    pointer-events: none;
+    z-index: 20;
+    white-space: nowrap;
+    transition: opacity 400ms ease;
+  }
+
+  /* Drawer / Mobile Bottom Sheet */
+  .drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    background: rgba(35, 32, 29, 0.16);
+    opacity: 0;
+    transition: opacity 200ms ease;
+  }
+
+  .drawer-backdrop.open {
+    opacity: 1;
+  }
+
+  .drawer-backdrop[hidden] {
+    display: none;
+  }
+
+  .person-drawer {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    bottom: 16px;
+    width: min(410px, calc(100vw - 32px));
+    z-index: 60;
+    background: var(--bg-surface-solid);
+    border-radius: 22px;
+    box-shadow: var(--shadow-drawer), 0 0 0 1px rgba(35, 32, 29, 0.08);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transform: translateX(calc(100% + 28px));
+    transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .person-drawer.open {
+    transform: translateX(0);
+  }
+
+  .person-drawer[hidden] {
+    display: none;
+  }
+
+  .drawer-handle {
+    display: none;
+    width: 38px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--hairline-strong);
+    margin: 10px auto 2px;
+    flex-shrink: 0;
+  }
+
+  .drawer-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 20px 20px 12px;
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .drawer-meta-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .drawer-close {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink-secondary);
+    flex-shrink: 0;
+  }
+
+  .drawer-close:hover {
+    background: var(--bg-pill-hover);
+    color: var(--ink);
+  }
+
+  .drawer-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 22px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  :global(.drawer-name) {
+    font-family: var(--font-serif);
+    font-size: 28px;
+    font-weight: 400;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    margin: 0;
+    color: var(--ink);
+  }
+
+  :global(.drawer-nickname) {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 16px;
+    color: var(--ink-secondary);
+    margin: 4px 0 0;
+  }
+
+  :global(.drawer-relation) {
+    font-size: 13px;
+    color: var(--ink-secondary);
+    margin: 6px 0 0;
+  }
+
+  :global(.drawer-privacy) {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 11px 13px;
+    border-radius: 12px;
+    background: #f4f1e8;
+    border: 1px solid var(--hairline);
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--ink-secondary);
+  }
+
+  :global(.drawer-facts) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    padding: 14px 0;
+    border-top: 1px solid var(--hairline);
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  :global(.fact-label) {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-muted);
+    margin-bottom: 3px;
+  }
+
+  :global(.fact-value) {
+    font-size: 13.5px;
+    color: var(--ink);
+    line-height: 1.35;
+  }
+
+  :global(.drawer-section-title) {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: var(--ink-muted);
+    margin: 0 0 8px;
+  }
+
+  :global(.drawer-notes) {
+    font-size: 14px;
+    line-height: 1.62;
+    color: var(--ink-secondary);
+    margin: 0;
+    white-space: pre-line;
+  }
+
+  :global(.drawer-link-list) {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  :global(.drawer-person-btn) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    text-align: left;
+    padding: 9px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--hairline);
+    background: var(--bg-canvas);
+    transition: background-color 140ms ease, border-color 140ms ease;
+  }
+
+  :global(.drawer-person-btn:hover) {
+    background: var(--bg-pill-hover);
+    border-color: var(--hairline-strong);
+  }
+
+  :global(.drawer-person-btn strong) {
+    font-family: var(--font-serif);
+    font-size: 15px;
+    font-weight: 400;
+    color: var(--ink);
+  }
+
+  :global(.drawer-person-btn span) {
+    font-size: 11.5px;
+    color: var(--ink-muted);
+    flex-shrink: 0;
+  }
+
+  :global(.drawer-source-card) {
+    display: block;
+    padding: 11px 13px;
+    border-radius: 12px;
+    border: 1px solid var(--hairline);
+    background: #faf8f3;
+    transition: border-color 140ms ease;
+  }
+
+  :global(.drawer-source-card:hover) {
+    border-color: var(--hairline-strong);
+  }
+
+  :global(.drawer-source-card strong) {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink);
+    margin-bottom: 2px;
+  }
+
+  :global(.drawer-source-card span) {
+    font-size: 12px;
+    color: var(--ink-secondary);
+  }
+
+  :global(.drawer-question-card) {
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px dashed rgba(149, 100, 95, 0.45);
+    background: #faf4f3;
+  }
+
+  :global(.drawer-question-card strong) {
+    display: block;
+    font-family: var(--font-serif);
+    font-size: 16px;
+    font-weight: 400;
+    color: var(--ink);
+    margin-bottom: 4px;
+  }
+
+  :global(.drawer-question-card p) {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--ink-secondary);
+  }
+
+  /* Responsive mobile layout */
+  @media (max-width: 900px) {
+    .chart-hint {
+      display: none;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .hud-top-left {
+      top: max(14px, env(safe-area-inset-top, 12px));
+      left: 14px;
+      gap: 8px;
+      max-width: calc(100vw - 74px);
+    }
+
+    .site-title {
+      font-size: 24px;
+    }
+
+    .stepper-pill,
+    .clues-btn {
+      display: none;
+    }
+
+    .mobile-filter-btn {
+      display: inline-flex;
+    }
+
+    .hud-collapsible {
+      display: none;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: rgba(255, 253, 248, 0.96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: var(--shadow-pill);
+      max-width: 280px;
+    }
+
+    .hud-collapsible.mobile-open {
+      display: flex;
+    }
+
+    .hud-top-left.mobile-expanded .stepper-pill,
+    .hud-top-left.mobile-expanded .clues-btn {
+      display: inline-flex;
+    }
+
+    .hud-top-left.mobile-expanded .hud-controls {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .hud-top-right {
+      top: max(14px, env(safe-area-inset-top, 12px));
+      right: 14px;
+    }
+
+    .search-trigger {
+      padding: 10px;
+      width: 38px;
+      height: 38px;
+      justify-content: center;
+    }
+
+    .search-trigger-label,
+    .search-kbd {
+      display: none;
+    }
+
+    .hud-bottom-right {
+      right: 14px;
+      bottom: max(68px, calc(env(safe-area-inset-bottom, 12px) + 56px));
+    }
+
+    .zoom-pill {
+      padding: 3px 4px;
+    }
+
+    .zoom-btn {
+      width: 28px;
+      height: 28px;
+    }
+
+    .zoom-fs-btn {
+      display: none;
+    }
+
+    .person-drawer {
+      top: auto;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      max-height: 82dvh;
+      border-radius: 24px 24px 0 0;
+      transform: translateY(104%);
+      box-shadow: 0 -14px 44px rgba(35, 32, 29, 0.14);
+    }
+
+    .person-drawer.open {
+      transform: translateY(0);
+    }
+
+    .drawer-handle {
+      display: block;
+    }
+
+    .drawer-header {
+      padding: 12px 18px 10px;
+    }
+
+    .drawer-content {
+      padding: 16px 18px max(24px, env(safe-area-inset-bottom, 18px));
+    }
+  }
+</style>

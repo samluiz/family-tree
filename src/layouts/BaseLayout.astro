@@ -1,0 +1,100 @@
+---
+import '../styles/global.css';
+import NavDock from '../components/NavDock.astro';
+import SearchPalette from '../components/SearchPalette.astro';
+import { loadVault, BRANCH_META, CONFIDENCE_LABELS, getRelationshipLabel } from '../lib/vault';
+
+interface Props {
+  title: string;
+  description?: string;
+  active: 'arvore' | 'artefatos' | 'tempo' | 'lugares' | 'resumo';
+  isTreePage?: boolean;
+}
+
+const {
+  title,
+  description = 'Arquivo genealógico editorial da família de Samuel Luiz Rêgo Leal — ramos Borges Leal, Cardoso Rocha, Rêgo e Brito no Piauí.',
+  active,
+  isTreePage = false,
+} = Astro.props;
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const vault = loadVault();
+
+// Safe public search index (respects Privacy Mode automatically because loadVault() masks living dates)
+const searchItems = [
+  ...vault.people.map((p) => ({
+    kind: 'person' as const,
+    id: p.id,
+    title: p.name,
+    subtitle: `${p.ahnentafel ? getRelationshipLabel(p.ahnentafel) : p.relationLabel ?? 'Colateral'} · G${p.generation}${p.displayYears ? ` · ${p.displayYears}` : ''}`,
+    branch: p.branch,
+    branchLabel: p.branch === 'root' ? 'Raiz' : BRANCH_META[p.branch].label,
+    confidence: p.confidence,
+    confidenceLabel: CONFIDENCE_LABELS[p.confidence],
+    searchText: [
+      p.name,
+      p.shortName,
+      p.nickname,
+      p.birthPlace,
+      p.deathPlace,
+      p.familySearchId,
+      p.branch,
+      p.branch === 'root' ? 'raiz' : BRANCH_META[p.branch].label,
+      p.tags.join(' '),
+      p.notes,
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase(),
+    href: `${base}/?person=${encodeURIComponent(p.id)}`,
+  })),
+  ...vault.unresolvedPersons.map((u) => ({
+    kind: 'lead' as const,
+    id: u.id,
+    title: u.name,
+    subtitle: `Pista não conectada · ${u.place}`,
+    branch: u.branch,
+    branchLabel: u.branch === 'root' ? 'Raiz' : BRANCH_META[u.branch].label,
+    confidence: u.confidence,
+    confidenceLabel: 'Pista em aberto',
+    searchText: [u.name, u.place, u.estimatedGeneration, u.summary, u.branch].join(' ').toLowerCase(),
+    href: `${base}/resumo#${encodeURIComponent(u.id)}`,
+  })),
+  ...vault.sources.map((s) => ({
+    kind: 'source' as const,
+    id: s.id,
+    title: s.title,
+    subtitle: `${s.category} · ${s.reference}`,
+    branch: 'root' as const,
+    branchLabel: s.category,
+    confidence: s.confidence,
+    confidenceLabel: CONFIDENCE_LABELS[s.confidence],
+    searchText: [s.title, s.category, s.repository, s.reference, s.summary, s.places.join(' ')].join(' ').toLowerCase(),
+    href: `${base}/artefatos#${encodeURIComponent(s.id)}`,
+  })),
+];
+---
+
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#F7F4EC" />
+    <title>{title}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="icon" type="image/svg+xml" href={`data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#F7F4EC"/><path d="M6 22a10 10 0 0 1 20 0" fill="none" stroke="#23201D" stroke-width="2"/><path d="M10 22a6 6 0 0 1 12 0" fill="none" stroke="#9C7B48" stroke-width="2"/><circle cx="16" cy="22" r="2.2" fill="#23201D"/></svg>')}`} />
+  </head>
+  <body class={isTreePage ? 'page-tree' : 'page-editorial'}>
+    <slot />
+    <NavDock active={active} />
+    <SearchPalette items={searchItems} />
+  </body>
+</html>
